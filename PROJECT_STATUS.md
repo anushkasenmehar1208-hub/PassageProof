@@ -4,11 +4,11 @@
 
 ## Current state
 
-- Current task: **P1.2 accepted locally on 18 November 2026 (Asia/Colombo).** P2 requires separate authorization.
-- Authorization: the owner authorized immediate P1.1 and P1.2 implementation on 18 November and removed the local calendar gate. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
+- Current task: **P2.1 accepted locally on 18 November 2026 (Asia/Colombo).** P2.2 and transaction activity await applicable authorization.
+- Authorization: the owner authorized immediate local work through P2.1 on 18 November and removed the local calendar gate. Explicit approval is required before signing or submitting transactions. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
 - UniHack registration: **successful**, Team Lunafy reference `UH26-FFYM2X`, as supplied by the project owner on 17 November 2026. The official organizer page confirms the build dates. The individual receipt was not independently retrieved.
-- Implementation: local TypeScript/Aiken encoding, hashing, Ed25519, datum/redeemer codecs, deployment manifest schema and synthetic vectors. No deployment, transaction or proof evidence exists.
-- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 is in the working tree. No remote is configured.
+- Implementation: P1 protocol codecs and cryptography plus locally tested Plutus V3 pilot bootstrap, issuance and revision. Registry lifecycle and document revocation are disabled in the pilot. No deployment, transaction or proof evidence exists.
+- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 baseline commit is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. P2.1 is in the working tree. No remote is configured.
 - Apache-2.0 LICENSE is present. Public repository, video, project submission receipt and deployed addresses are pending.
 
 ## Phase ledger
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | P0 | Architecture and resumable handoff, including P0.1 remediation | P0.1 specifications/test requirements updated; documentation validation passed; runtime controls unverified | 13 Markdown files, ADR-011–018 and finding-to-test mapping |
 | P1 | Pinned foundation and crypto/codec vectors | P1.1 baseline committed. P1.2 accepted locally | 134 TypeScript tests, 107 Aiken checks, independent fixture reproduction and source scan |
-| P2 | Real Preprod issue → verify → revise vertical slice | Not started | No transactions or test output |
+| P2 | Real Preprod issue → verify → revise vertical slice | P2.1 accepted locally. P2.2/P2.3 and real Preprod tests pending | 201 Aiken and 134 TypeScript checks plus independently checked synthetic pilot artifacts |
 | P3 | Key/document lifecycle and local confidentiality | Not started; multiuser/private service persistence deferred | None |
 | P4 | Evidence-grounded AI comparison | Not started | No parser/model/evaluation runs |
 | P5 | Usable core and adoption evidence | Not started | No interviews/usability evidence |
@@ -181,9 +181,45 @@ Exact logs are retained locally in ignored `.toolchains/p12-node-results.log`, `
 
 **Acceptance:** local P1.2 tests and reproduction pass. The manifest validates applied artifact structure and declared relationships. Full UPLC parameter application, derivation of actual script hashes/policy IDs/addresses via two routes, trusted release digest, provider history coverage, wallet compatibility, and real Preprod observations are pending P2/release. No transaction was conducted and no deployment or source was published.
 
+## P2.1 implementation and acceptance
+
+P1.2 was reverified before commit: 134 TypeScript tests, 107 Aiken checks, all four P1 fixture/projection checksums and staged-copy Gitleaks review. The two alerts were exact public synthetic signatures from P1.2. The resulting local baseline is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. No generated cache or ignored tool file was staged.
+
+Implemented the four pilot templates and shared on-chain checks in `contracts/cardano/lib/pilot.ak` and `contracts/cardano/validators/`. Registry bootstrap checks seed consumption, own-policy mint and canonical output, both required signers and the detached possession proof. Document mint authenticates the pinned live registry reference and validates the signed initial state. Revision checks one current and continuing state, immutable identity, exact next revision/predecessor, changed commitment, digest, current signer/key and nondecreasing deposit. Unsupported script purposes, registry spends and document revocation reject. The latter lifecycle operations belong to P3. ADR-021 records the pilot choices and P1 protocol files/fixtures are unchanged.
+
+Tools: Darwin arm64 with Node 24.22.3, npm 11.19.1, TypeScript 7.0.2, Aiken v1.1.24+bacbeb3, stdlib v4.0.0, Python 3.14.7 and Gitleaks 8.30.1. No new dependency pins.
+
+| Check | Actual result |
+| --- | --- |
+| `npm ci --ignore-scripts --no-fund`; `npm test` in fresh source copy | **134 passed, 0 failed, 0 skipped** |
+| `(cd contracts/cardano && aiken fmt --check && aiken check -D)` | **201 passed, 0 failed, 0 warnings**, including 94 pilot checks |
+| Node P1/pilot generators, Python state-vector oracle, Aiken format and `cmp` | Both frozen P1 JSON fixtures, all three Aiken projections and Aiken lock reproduced byte-for-byte |
+| `python3 tools/cardano/pilot_artifacts.py --out <fresh-directory>` | Compiled with `aiken build --deny --trace-level silent`, applied synthetic parameters in ABI order, and reproduced both evidence JSON files in a fresh source copy |
+| Aiken blueprint hash/policy/address vs independent Python | Four applied script hashes, two policy IDs and two enterprise testnet addresses agreed. Changing the synthetic document seed changed its policy ID and asset name |
+| Source Gitleaks scan, default rules, redacted report | 2 expected alerts from the existing P1.2 public proof fixture. **0 confirmed secrets** |
+| Adapted document subset recipe and `git diff --check` | 54 local links, fences, tables, and static consistency passed. Whitespace check passed |
+
+Local Aiken handler measurements are execution estimates for the test contexts. They exclude live network evaluation and complete transaction sizes.
+
+| Case | Applied script bytes | Memory units | CPU steps |
+| --- | ---: | ---: | ---: |
+| Immutable registry state | 383 | — | — |
+| Registry bootstrap | 2930 | 388799 | 189695617 |
+| Document issue | 4265 | 702106 | 298337910 |
+| Document revision | 4594 | 953869 | 387317853 |
+| Revision with added lovelace and unrelated change | 4594 | 1052732 | 418357842 |
+
+- [Applied pilot artifact evidence](evidence/p2.1/pilot-artifacts.json) SHA-256 `16705d53c6aa1c06f2892d8a6d516cc6717f964b15b7d82f5ac82f9023b84413`.
+- [Actual unapplied Plutus V3 blueprint](evidence/p2.1/plutus-templates.json) SHA-256 `ba7893d056d40bf5718e4326d261af771669bc0dd1ce7b57709ec79cbc803cda`.
+- Pilot Aiken vector SHA-256 `5f939a47ef1bedf86be7a635e4c8a62475cda7fa5b1489b40f518ee52ee77803`. Contract source inventory SHA-256 is `0b5652775b4ef66fa49e45780eb4af3fa1b1a6f5e33081d78ac407ea0e6e1335`. The artifact evidence lists every input file hash and the compiler executable digest.
+
+Actual log files remain ignored under `.toolchains/p21-node-results.log`, `.toolchains/p21-aiken-results.json`, and `.toolchains/p21-secret-scan.json`. The fixtures' synthetic addresses and IDs do not describe deployed contracts. No Preprod or Mainnet transaction was signed or submitted.
+
+**Acceptance:** local P2.1 implementation, regression suites, reproducible artifacts and independent derivation pass. Full serialized transaction size, minimum UTxO/fee assumptions, ledger execution, spendable real testnet seeds, provider history, wallet compatibility, and release receipt/manifest remain unverified. Lifecycle acceptance is deferred to P3.
+
 ## Handoff and change log
 
-Current stopping point: P1.2 local acceptance recorded. Next is P2.1 validator implementation when P2 is authorized. Before real transaction activity, confirm its separate authorization and complete the specified local validator, artifact and provider gates.
+Current stopping point: P2.1 local acceptance recorded. **Next task is P2.2 unsigned Preprod bootstrap integration** once authorized. Pin the provider/SDK, validate reference-input and datum history reads, read current protocol parameters, and select a confirmed unspent Preprod seed. Reapply the verified templates to the approved testnet deployment and governance parameters, then build and evaluate the unsigned bootstrap CBOR with the required signer set. Check datum, minted asset, destination, serialized size, fees and execution limits. Obtain explicit approval before signing or submitting. Issuance and revision follow bootstrap receipt verification.
 
 | Date | Change | Validation/status impact |
 | --- | --- | --- |
@@ -193,5 +229,6 @@ Current stopping point: P1.2 local acceptance recorded. Next is P2.1 validator i
 | 2026-11-17 | P0.1 documents eight security remediations and corresponding tests; ADR-011–018; reduced mandatory roadmap | Documentation checks pass with evidence above; stopped after P0.1; no implementation/phase advancement |
 | 2026-11-18 | Owner lifted local calendar gate and P1.1 implemented and verified | 29 Node tests and 61 Aiken checks pass. Clean source reproduction and default secret scan pass. P1.2 awaits approval |
 | 2026-11-18 | Committed verified P1.1 baseline and accepted P1.2 local codecs/manifest | 134 TypeScript tests and 107 Aiken checks pass. Frozen vectors reproduced. Scan findings triaged. P2 awaits authorization |
+| 2026-11-18 | Committed verified P1.2 and completed local P2.1 pilot | 201 Aiken and 134 TypeScript checks pass. Plutus V3 artifact checks pass. Preprod evaluation and authorization remain pending |
 
 Future entries must state actual changes, test evidence, unresolved failures and the exact next task. Keep secrets out of this handoff file.

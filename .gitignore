@@ -22,3 +22,6 @@ wallets/
 *.pdf
 *.opening
 *.verification-bundle
+
+# Rebuildable compiler output; local evidence is generated separately.
+/contracts/cardano/plutus.json

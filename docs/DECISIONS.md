@@ -172,6 +172,12 @@ Accepted for local P1.2 on 18 November 2026. Preserve every v1 datum/redeemer ta
 
 Select Preprod with the already proposed Mesh Blockfrost provider route. Use a CIP-30-capable Preprod wallet in P2. Keep provider credentials and wallet secrets outside the repository. Changing the actual provider/wallet after compatibility testing requires evidence. P1.2 adds no SDK or wallet dependency. [Mesh provider docs](https://meshjs.dev/providers/blockfrost) · [CIP-30](https://cips.cardano.org/cip/CIP-0030)
 
+### ADR-021 — P2.1 immutable registry pilot and local artifact evidence
+
+Accepted for the authorized local pilot on 18 November 2026. Build four Plutus V3 templates with the existing P1.2 ABI. The pilot supports bootstrap, issue, and revise. Registry spends, document revocation and unsupported purposes reject. Preserve ADR-011 and ADR-015 for the separately authorized lifecycle work. Use enterprise script addresses and check uniqueness by payment credential or selected NFT so an altered stake credential or token diversion cannot satisfy a state transition. Require distinct governance and issuer signer hashes at bootstrap. Source and synthesized proof vectors preserve P1.1 signature and commitment rules.
+
+Use checked reference input identity, not a provider verdict, on-chain. Keep separate local and release evidence. The local build independently checks V3 language-tagged script hashes and CIP-19 enterprise addresses against Aiken. It records source and artifact digests and uses only synthetic parameters. Network receipt, wallet compatibility, live ledger execution limits and the release manifest remain P2.2/P2.3 gates. [CIP-19](https://cips.cardano.org/cip/CIP-0019) · [Aiken language tags](https://aiken-lang.org/fundamentals/what-i-wish-i-knew)
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

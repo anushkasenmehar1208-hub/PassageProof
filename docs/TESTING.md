@@ -165,6 +165,12 @@ P1.2 schema tests reject missing unapplied/applied script bytes, language versio
 
 Run the pinned TypeScript and Aiken suites. The Python standard-library oracle in `packages/protocol/test/generate-state-vectors.py` independently reconstructs the golden CBOR and Aiken projection. Run it in a fresh source copy, format with pinned Aiken, and compare both files byte-for-byte before accepting new vectors. The TypeScript suite exercises wire-level canonical CBOR including malformed lengths and trailing input. Aiken independently verifies native serialization and rejects malformed decoded Data. Its tests do not claim to inspect original ledger CBOR. The manifest suite exercises schema completeness, the linked compiler blueprint, ordered ABI, canonical parameter encodings, artifact bytes/digests, script wrapping and version/network errors. All manifest fixtures are synthetic. Actual policy/address derivation and release build reproduction remain P2/release checks.
 
+### P2.1 pilot checks
+
+Run `npm test` and `(cd contracts/cardano && aiken fmt --check && aiken check -D)`. Pilot tests call the actual Aiken handlers with synthetic transaction contexts. They cover valid bootstrap/issue/revise and rejection of unsupported purposes and lifecycle actions. They also cover registry provenance, signers, seed consumption, mint quantities, asset and address continuity, predecessor/digest/signature binding, datum bounds and deposit preservation. The ledger itself prevents reuse of consumed seeds or stale spent references across transactions. Synthetic contexts cover their local authorization checks.
+
+Reproduce the TypeScript-generated pilot signatures with `npm run build`, then `node dist/test/generate-pilot-vectors.js` and `(cd contracts/cardano && aiken fmt)`. Build and independently check artifacts with `python3 tools/cardano/pilot_artifacts.py --out <fresh-directory>`. Compare both JSON artifacts and all regenerated vectors against the frozen files. Handler execution units are local estimates from the test runner. P2.2 still needs complete unsigned-CBOR size, minimum UTxO, fees, reference input resolution and node evaluation with current Preprod parameters.
+
 ## Real Cardano vertical-slice recipe
 
 1. Pin toolchain/source artifacts, testnet provider/network and wallet; fund with faucet tADA and confirm matching network state.

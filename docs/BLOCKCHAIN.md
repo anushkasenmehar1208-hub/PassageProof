@@ -1,6 +1,6 @@
 # Blockchain and signed-document protocol
 
-Protocol v1 has local P1 encoding, cryptography and manifest schema implementations. Network validators, deployment and execution budgets remain later gates. [PROJECT_STATUS.md](../PROJECT_STATUS.md) owns actual status. Byte encodings and invariants below are a specification to test, not invented SDK methods. Any change requires an ADR and new compatibility vectors before use.
+Protocol v1 has local P1 encoding, cryptography, manifest validation and P2.1 pilot validators. Preprod evaluation and deployment remain later gates. [PROJECT_STATUS.md](../PROJECT_STATUS.md) owns actual status. Byte encodings and invariants below are a specification to test, not invented SDK methods. Any change requires an ADR and new compatibility vectors before use.
 
 ## 1. Trust roots and guarantees
 
@@ -153,6 +153,14 @@ Compute these in order. The policy ID stored in a new datum must equal the mint 
 Each mint consumes a particular existing UTxO as a normal input, which cannot be consumed twice. The policy permits exactly +1 of the derived name and no other mint/burn under its policy. Burning/closing is unsupported, including after revocation: preserve the final tombstone token and deposit for the demo. Initial mint validation is mandatory because a spending validator does not execute when an output is merely created.
 
 Scripts are immutable. P2 may deploy a limited pilot in which unimplemented lifecycle actions always fail. Adding P3 lifecycle logic changes script hashes and dependent policy IDs: deploy a fresh registry/document set under a new deployment ID and manifest, and replay the issue/verify/revise slice before accepting it. Preserve pilot manifests/receipts as historical evidence, visibly retire their use in the demo, and never treat them as validation of new scripts. This is a new synthetic demonstration lineage, not an in-place migration or a change to the old ledger. If the complete validators already passed P2 tests, P3 can keep that deployment only if its artifacts are byte-identical.
+
+### P2.1 local pilot boundary
+
+The locally built pilot implements registry bootstrap, registry reference authentication, document issuance and document revision. Registry spending and document revocation fail closed in the pilot. The full lifecycle remains P3 and requires a fresh deployment if the scripts change.
+
+The pilot uses enterprise script addresses. Input/output uniqueness counts a payment credential even if a candidate changes its stake credential, and counts the selected state asset even if it moves to a different credential. The selected state output must use the exact expected address, one state NFT and positive lovelace, with no other assets. Revision preserves at least the input lovelace and permits no mint/burn under the document's policy. Positive lovelace is a script check. The transaction builder and ledger must separately enforce the current minimum UTxO rule.
+
+The local evidence generator applies the declared ABI to synthetic seeds, derives V3 script hashes independently, and compares both enterprise addresses and policy IDs to Aiken CLI results. Its output under `evidence/p2.1/` is explicitly synthetic local evidence. It contains no bootstrap receipt and is unsuitable as a deployment manifest. The network magic constant binds the signature context. Provider and wallet checks remain necessary before an actual Preprod operation.
 
 ## 5. Registry authorization and lifecycle
 
