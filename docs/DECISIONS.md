@@ -166,6 +166,12 @@ Implemented locally on 18 November 2026 as required by ADR-013 and ADR-014. Use 
 
 The project owner superseded the local 19 November start restriction for P1.1. Subsequent milestones proceed when acceptance and their applicable authorization are in place. The organizer's published schedule is a separate eligibility consideration.
 
+### ADR-020 — P1.2 canonical Data and reproducible manifest ABI
+
+Accepted for local P1.2 on 18 November 2026. Preserve every v1 datum/redeemer tag and field order and all P1.1 signed bytes. Use the bounded Plutus `serialiseData` CBOR profile in BLOCKCHAIN.md. Decode typed ledger Data using Aiken's checked `expect` cast with explicit width/range checks. Keep the marker variant order independent of standard Option. The manifest fixes the ABI in dependency order with explicit constructor-0 seed and asset parameters. The seed parameter agrees byte-for-byte with stdlib OutputReference. Validate canonical JSON, artifact checksums, script wrapping, blueprint schema references, and the consistency of ordered parameters and identifiers. There is no release manifest until the P2/release evidence exists.
+
+Select Preprod with the already proposed Mesh Blockfrost provider route. Use a CIP-30-capable Preprod wallet in P2. Keep provider credentials and wallet secrets outside the repository. Changing the actual provider/wallet after compatibility testing requires evidence. P1.2 adds no SDK or wallet dependency. [Mesh provider docs](https://meshjs.dev/providers/blockfrost) · [CIP-30](https://cips.cardano.org/cip/CIP-0030)
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

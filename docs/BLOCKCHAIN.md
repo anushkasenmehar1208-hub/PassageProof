@@ -1,6 +1,6 @@
 # Blockchain and signed-document protocol
 
-Proposed protocol v1; not implemented, compiled, deployed, benchmarked, or audited. [PROJECT_STATUS.md](../PROJECT_STATUS.md) owns actual status. Byte encodings and invariants below are a specification to test, not invented SDK methods. Any change requires an ADR and new compatibility vectors before use.
+Protocol v1 has local P1 encoding, cryptography and manifest schema implementations. Network validators, deployment and execution budgets remain later gates. [PROJECT_STATUS.md](../PROJECT_STATUS.md) owns actual status. Byte encodings and invariants below are a specification to test, not invented SDK methods. Any change requires an ADR and new compatibility vectors before use.
 
 ## 1. Trust roots and guarantees
 
@@ -96,7 +96,7 @@ This binds the signature to the document identity, deployment/network, revision,
 
 ## 3. Public state schemas
 
-Proposed Plutus Data encoding: each datum is constructor 0 with fields in the order below. Status values are constructor tags with no fields. `Option<u64>` uses `None = constructor 0 []`, `Some = constructor 1 [integer]`. The protocol codec must fix and test this explicitly; do not assume an SDK's default Option encoding matches.
+Plutus Data encoding: each datum is constructor 0 with fields in the order below. Status values are constructor tags with no fields. `Option<u64>` uses `None = constructor 0 []`, `Some = constructor 1 [integer]`. The protocol codec must fix and test this explicitly; do not assume an SDK's default Option encoding matches.
 
 ```text
 RegistryDatum (ordered fields)
@@ -112,6 +112,12 @@ DocumentDatum (ordered fields)
   keyEpoch(u64), status(Active=0 | Revoked=1)
 ```
 
+### Canonical codec boundary
+
+The TypeScript codecs read/write the Plutus V3 `serialiseData` byte profile for this bounded subset. Tags 0–6 use CBOR semantic tags 121–127. Constructor fields use a definite empty array or an indefinite nonempty array. Unsigned integers and definite byte strings use their shortest argument forms. All v1 byte strings fit within 64 bytes. The decoder consumes one complete item and rejects alternative CBOR forms, extra fields, unsupported types/tags, and unbounded inputs. Off-chain limits are 1,024 encoded bytes, 13 fields per constructor and four nested levels beneath the root. The limits cover every v1 datum/redeemer/parameter and apply to this codec, not to every legal ledger Data value. [CIP-42](https://cips.cardano.org/cip/CIP-0042) documents the native serializer.
+
+Aiken consumes ledger-decoded `Data`, checks the exact constructor tree and domain widths/counter bounds, and emits bytes through `serialise_data`. Aiken cannot inspect the discarded original CBOR framing. TypeScript's CBOR framing checks apply wherever PassageProof directly accepts serialized blobs. Structural codecs do not establish authorization, reconstruct the signed header from chain context, enforce successor relationships or authenticate the state token. A redeemer tag is interpreted only within its validator purpose. For example, document issuance and revision both have tag 0 with one signature field under different validator purposes.
+
 Both UTxOs carry exactly one state token and enough ADA for the current protocol's minimum UTxO requirement. ADA locked there is an operational deposit, never a worker payment. Initial mint policies and continuing spends allow only ADA plus that state's token in the state output. Extra donated UTxOs at the same script address are not state.
 
 Redeemer concepts (tag order fixed here; implementation codec must test): registry `Rotate=0 [newKeyProof]`, `Suspend=1 []`, `Resume=2 []`, `MarkCompromised=3 [throughEpoch]`, `Revoke=4 []`; document `Revise=0 [signature64]`, `Revoke=1 []`; registry bootstrap mint `Bootstrap=0 [newKeyProof]`; document mint `Issue=0 [signature64]`. New fields/keys come from the constrained output datum, not unbound duplicated redeemer values. All other constructor tags and script purposes fail.
@@ -124,6 +130,23 @@ Four small Aiken templates, avoiding recursive script-hash dependencies:
 2. `registry_bootstrap`: parameters = bootstrap seed input, registry validator hash, deployment/network, governance key. Mints its derived name once and validates the entire initial registry output.
 3. `document_state`: parameters = authenticated registry asset, registry validator hash, deployment/network, governance key. Preserves its input's document asset identity.
 4. `document_mint`: parameters = fresh seed input, document validator hash, authenticated registry asset and validator hash, deployment/network. A separate policy instance per document mints its derived name once, validating the entire initial document output and signature.
+
+### Parameter ABI and manifest v1
+
+Apply parameters in the order shown. `bytes28` and `bytes32` are Plutus byte strings. `u32` is a Plutus integer from 0 through 4294967295. A seed reference is constructor 0 with transaction ID bytes32 followed by output index u32. It matches the pinned stdlib's `OutputReference` layout. A registry asset is constructor 0 with policy bytes28 followed by asset name bytes32.
+
+| Template | Ordered external parameter names |
+| --- | --- |
+| `registry_state` | `deploymentId`, `networkMagic`, `governancePaymentKeyHash` |
+| `registry_bootstrap` | `seed`, `registryValidatorHash`, `deploymentId`, `networkMagic`, `governancePaymentKeyHash` |
+| `document_state` | `registryAsset`, `registryValidatorHash`, `deploymentId`, `networkMagic`, `governancePaymentKeyHash` |
+| `document_mint` | `seed`, `documentValidatorHash`, `registryAsset`, `registryValidatorHash`, `deploymentId`, `networkMagic` |
+
+The manifest is a canonical UTF-8 JCS JSON document limited to 4 MiB. Its v1 application fields use strings for versions, IDs and unsigned counters. Named artifact descriptors retain a repository-relative path, lowercase raw byte hex and SHA-256. Blueprint bytes are preserved as emitted by Aiken. Script descriptors select raw Flat or one definite canonical CBOR byte-string wrapper. The schema checks the wrapper and supported Flat version header. It compares template payloads and ordered schemas against the linked CIP-57 blueprint, using the snake_case forms of the parameter names above. Manifest application values and canonical parameter CBOR must agree with each other and with the declared deployment and prior instances. Each document mint instance adds one distinct seed and policy. Schema completeness requires at least one document mint instance and a registry bootstrap transaction identifier.
+
+The source descriptor records the 40-hex Git commit and the SHA-256 of the source archive bytes produced by the recorded build procedure. The compiler descriptor records the exact executable version and binary digest. The build record includes repository-relative working directory and literal argument vector, with flags recorded in the same order. Treat those values as descriptive evidence. A verifier must never execute commands merely because a manifest supplies them.
+
+A successfully decoded manifest establishes structural and internal consistency. Trust still requires pinning the release digest via the trusted channel. Full UPLC decoding/application, actual ledger policy and address derivation, bootstrap receipt verification and independent build reproduction remain P2/release acceptance. Address fields are checked for Preprod textual shape at P1.2. The P1.2 test artifacts are synthetic examples and cannot be used as deployment roots.
 
 Compute these in order. The policy ID stored in a new datum must equal the mint policy's own ID; it is not a spending-validator parameter. This avoids a policy-hash ↔ spending-script-hash cycle. A hostile party can lock a counterfeit token at the same address; verifiers authenticate bootstrap/mint provenance, recompute the document mint policy from the trusted template and seed, and follow the unique token. They must not accept “correct script address” or “datum says issuer X” as identity.
 

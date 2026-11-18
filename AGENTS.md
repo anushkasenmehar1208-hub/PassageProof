@@ -4,7 +4,7 @@
 
 This repository is Team Lunafy's UniHack 2026 project, due 15 December 2026. Two students must be able to build and explain it. Read [PROJECT_STATUS.md](PROJECT_STATUS.md) first on every resumed coding task, then the relevant owning specifications and [docs/DECISIONS.md](docs/DECISIONS.md).
 
-Follow the current authorization in PROJECT_STATUS.md. The owner authorized immediate local P1.1 work on 18 November 2026 (Asia/Colombo). Progress follows verified acceptance and authorization. Record test and secret-scan evidence before reporting completion. P1.2 and later work require applicable authorization. The organizer schedule still governs competition eligibility, and actual blockchain transactions, production changes and publication require specific authorization.
+Follow the current authorization in PROJECT_STATUS.md. The owner authorized immediate local P1.1 and P1.2 work on 18 November 2026 (Asia/Colombo). Progress follows verified acceptance and authorization. Record test and secret-scan evidence before reporting completion. P2 and later work require applicable authorization. The organizer schedule still governs competition eligibility, and actual blockchain transactions, production changes and publication require specific authorization.
 
 P0.1 is an authorized documentation-only remediation, not phase advancement. Follow its amended normative rules and finding-to-test mapping in TESTING.md. Design resolution does not mean a security control passed runtime tests. Core delivery is local CLI/browser verification and narrow analysis; private multiuser services remain deferred even though their API/schema specifications are retained. Do not scaffold deferred dependencies or silently enable their routes.
 

@@ -2,7 +2,7 @@
 
 Privacy-preserving document provenance and comparison for Sri Lankan migrant workers. Team Lunafy's proposed UniHack 2026 prototype helps a worker check who signed a document, whether its bytes changed, which revision is current, and which employment terms deserve review.
 
-**Current milestone: local cryptographic protocol foundation.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for acceptance evidence and authorization for subsequent work.
+**Current milestone: local cryptographic protocol, state codecs and deployment manifest schema.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for acceptance evidence and authorization for subsequent work.
 
 ## What the prototype will demonstrate
 
@@ -44,5 +44,7 @@ npm test
 ```
 
 The Aiken lockfile pins stdlib v4.0.0. Tests read the frozen synthetic JSON fixture and its formatted Aiken projection. To regenerate both deliberately, run `npm run build`, then `node dist/test/generate-fixtures.js`, then `(cd contracts/cardano && aiken fmt)`. Review the fixture diff before accepting any change. The RFC test key and openings in these fixtures are public and have no deployment authority.
+
+P1.2 golden state vectors are in `packages/protocol/test/fixtures/state-v1.json`. To reproduce them independently in a fresh source copy, run `python3 packages/protocol/test/generate-state-vectors.py` followed by `(cd contracts/cardano && aiken fmt)`. Compare the JSON and Aiken projection to the frozen originals. The deployment manifest tests use synthetic artifacts.
 
 The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **15 December 2026**. Repository publication, the full LICENSE file, and project submission remain future work. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)

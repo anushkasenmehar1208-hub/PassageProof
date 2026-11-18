@@ -161,6 +161,10 @@ Fresh-key tests are two layers. Contract tests reject unchanged document key, un
 
 P1.2 schema tests reject missing unapplied/applied script bytes, language version, blueprint, source revision/tree digest, locks/tool checksum, build flags or ordered parameter encodings. P2/release tests build from pinned source in a clean environment, compare bytes/checksums, apply parameters independently in declared order, and derive policy IDs/script hashes/addresses/asset names through two documented routes. Compare to actual chain artifacts. Mutate seed, parameter order, language tag, CBOR wrapping and script bytes; mismatches must fail. The verifier must work from released artifacts, a separately trusted manifest, a private bundle/document and chain access with our DB/API absent.
 
+### P1.2 local reproduction
+
+Run the pinned TypeScript and Aiken suites. The Python standard-library oracle in `packages/protocol/test/generate-state-vectors.py` independently reconstructs the golden CBOR and Aiken projection. Run it in a fresh source copy, format with pinned Aiken, and compare both files byte-for-byte before accepting new vectors. The TypeScript suite exercises wire-level canonical CBOR including malformed lengths and trailing input. Aiken independently verifies native serialization and rejects malformed decoded Data. Its tests do not claim to inspect original ledger CBOR. The manifest suite exercises schema completeness, the linked compiler blueprint, ordered ABI, canonical parameter encodings, artifact bytes/digests, script wrapping and version/network errors. All manifest fixtures are synthetic. Actual policy/address derivation and release build reproduction remain P2/release checks.
+
 ## Real Cardano vertical-slice recipe
 
 1. Pin toolchain/source artifacts, testnet provider/network and wallet; fund with faucet tADA and confirm matching network state.

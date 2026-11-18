@@ -4,11 +4,11 @@
 
 ## Current state
 
-- Current task: **P1.1 accepted locally on 18 November 2026 (Asia/Colombo).** All local acceptance checks passed. P1.2 awaits its existing separate authorization.
-- Authorization: the owner authorized immediate P1.1 implementation on 18 November and removed the local calendar gate. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
+- Current task: **P1.2 accepted locally on 18 November 2026 (Asia/Colombo).** P2 requires separate authorization.
+- Authorization: the owner authorized immediate P1.1 and P1.2 implementation on 18 November and removed the local calendar gate. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
 - UniHack registration: **successful**, Team Lunafy reference `UH26-FFYM2X`, as supplied by the project owner on 17 November 2026. The official organizer page confirms the build dates. The individual receipt was not independently retrieved.
-- Implementation: local TypeScript/Aiken encoding, hashing, Ed25519 verification and synthetic vectors only. No deployment, transaction or proof evidence exists.
-- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. The working files are uncommitted and no remote is configured.
+- Implementation: local TypeScript/Aiken encoding, hashing, Ed25519, datum/redeemer codecs, deployment manifest schema and synthetic vectors. No deployment, transaction or proof evidence exists.
+- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 is in the working tree. No remote is configured.
 - Apache-2.0 LICENSE is present. Public repository, video, project submission receipt and deployed addresses are pending.
 
 ## Phase ledger
@@ -16,7 +16,7 @@
 | Phase | Planned outcome | Actual status | Evidence |
 | --- | --- | --- | --- |
 | P0 | Architecture and resumable handoff, including P0.1 remediation | P0.1 specifications/test requirements updated; documentation validation passed; runtime controls unverified | 13 Markdown files, ADR-011–018 and finding-to-test mapping |
-| P1 | Pinned foundation and crypto/codec vectors | P1.1 accepted locally. P1.2 schema/manifest work awaits authorization | 29 TypeScript tests, 61 Aiken checks, clean source reproduction and secret scan |
+| P1 | Pinned foundation and crypto/codec vectors | P1.1 baseline committed. P1.2 accepted locally | 134 TypeScript tests, 107 Aiken checks, independent fixture reproduction and source scan |
 | P2 | Real Preprod issue → verify → revise vertical slice | Not started | No transactions or test output |
 | P3 | Key/document lifecycle and local confidentiality | Not started; multiuser/private service persistence deferred | None |
 | P4 | Evidence-grounded AI comparison | Not started | No parser/model/evaluation runs |
@@ -153,9 +153,37 @@ Added `.gitignore`, `.node-version`, LICENSE, npm package/lock files, `tsconfig.
 
 **Acceptance** — all P1.1 local criteria passed. P1.2 owns full datum/redeemer codecs and deployment-manifest schema. Actual Cardano ledger behavior, script costs and provider history remain later validation gates. The local work date precedes the organizer's published window. Its submission eligibility has not been independently confirmed.
 
+## P1.2 implementation and acceptance
+
+The P1.1 baseline was reverified on Darwin arm64 with `npm test` (29/29), `aiken fmt --check` and `aiken check` (61/61), fixture checksum comparison and a zero-alert Gitleaks scan of an exact staged copy exported with `git checkout-index`. `git diff --cached --check` passed after trimming two pre-existing blank EOF lines in Markdown. The resulting local baseline is `69889880978adb89404a85f27cecb986cfae9d0c`. Staging explicitly selected the 28 source, documentation and lock files. Ignored toolchains, dependencies, build outputs and reports were excluded.
+
+P1.2 preserves all P1.1 hashes and signatures. The codec uses the existing constructor order, field order and counter limits. TypeScript handles canonical CBOR framing. Aiken checks decoded Data and independently serializes through its native builtin. The manifest enforces version, artifact completeness/checksums, Preprod config, compiler blueprint linkage and ordered parameter shapes/values/canonical bytes. ADR-020 specifies the ABI and codec boundary. Network policy application and ledger derivation remain P2/release work.
+
+Exercised tools were Node 24.22.3, npm 11.19.1, TypeScript 7.0.2, Aiken v1.1.24+bacbeb3, stdlib v4.0.0 targeting Plutus V3, Python 3.14.7 and Gitleaks 8.30.1. No dependency or lockfile change was required.
+
+| Command or check | Actual result |
+| --- | --- |
+| `npm ci --ignore-scripts --no-fund`; `npm test` in fresh source copy | **134 passed, 0 failed, 0 skipped**. Includes all 29 baseline checks |
+| `(cd contracts/cardano && aiken fmt --check && aiken check)` | **107 passed, 0 failed**, 0 compiler errors or warnings. Includes all 61 baseline checks |
+| `node dist/test/generate-fixtures.js`; `python3 packages/protocol/test/generate-state-vectors.py`; `(cd contracts/cardano && aiken fmt)`; `cmp` | Both JSON fixtures, both Aiken projections and Aiken lock reproduced byte-for-byte |
+| `aiken build` and `aiken uplc encode` for ignored local reference fixtures | Verified actual CIP-57 blueprint parameter reference structure and the raw Flat/single CBOR distinction. No project validator scripts built for deployment |
+| `gitleaks dir . --redact=100 --no-banner --report-format json` on fresh source copy | 2 default-rule alerts, both verified copies of the same RFC-key synthetic public proof signature. **0 confirmed secrets**. No suppressions |
+| Adapted Phase 0 documentation recipe using subset inventory, plus `git diff --check` | Documentation links/anchors, tables/fences and static consistency passed. Whitespace check passed |
+
+Current P1.2 artifacts:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `packages/protocol/test/fixtures/state-v1.json` | `0789fa7e6e240239c77325a2cde1c758ff03101a124750e90323bc11cba07e32` |
+| `contracts/cardano/lib/state_vectors.ak` | `7649c64b9efdf66cfbf4ec610a5234c1fd1a1bfa4109b1078140dcba31a3c3e0` |
+
+Exact logs are retained locally in ignored `.toolchains/p12-node-results.log`, `.toolchains/p12-aiken-results.json`, and redacted `.toolchains/p12-secret-scan.json`. Changed files: new `contracts/cardano/lib/state_codec.ak` and `state_vectors.ak`; new `packages/protocol/src/manifest.ts`, `plutus-data.ts` and `state-codec.ts`; new `packages/protocol/test/manifest.test.ts`, `state-codec.test.ts`, `generate-state-vectors.py` and `fixtures/state-v1.json`; updated AGENTS, README, BLOCKCHAIN, DECISIONS, TESTING and this status.
+
+**Acceptance:** local P1.2 tests and reproduction pass. The manifest validates applied artifact structure and declared relationships. Full UPLC parameter application, derivation of actual script hashes/policy IDs/addresses via two routes, trusted release digest, provider history coverage, wallet compatibility, and real Preprod observations are pending P2/release. No transaction was conducted and no deployment or source was published.
+
 ## Handoff and change log
 
-Current stopping point: P1.1 acceptance recorded. Next authorized work can start upon the applicable approval, without a calendar pause. P1.2 is the next roadmap task and needs its separate authorization. Testnet transactions and publication likewise require their applicable authorization.
+Current stopping point: P1.2 local acceptance recorded. Next is P2.1 validator implementation when P2 is authorized. Before real transaction activity, confirm its separate authorization and complete the specified local validator, artifact and provider gates.
 
 | Date | Change | Validation/status impact |
 | --- | --- | --- |
@@ -164,5 +192,6 @@ Current stopping point: P1.1 acceptance recorded. Next authorized work can start
 | 2026-11-17 | Recorded narrow owner approval, successful registration and official version preflight | Implementation pending 19 November build window |
 | 2026-11-17 | P0.1 documents eight security remediations and corresponding tests; ADR-011–018; reduced mandatory roadmap | Documentation checks pass with evidence above; stopped after P0.1; no implementation/phase advancement |
 | 2026-11-18 | Owner lifted local calendar gate and P1.1 implemented and verified | 29 Node tests and 61 Aiken checks pass. Clean source reproduction and default secret scan pass. P1.2 awaits approval |
+| 2026-11-18 | Committed verified P1.1 baseline and accepted P1.2 local codecs/manifest | 134 TypeScript tests and 107 Aiken checks pass. Frozen vectors reproduced. Scan findings triaged. P2 awaits authorization |
 
 Future entries must state actual changes, test evidence, unresolved failures and the exact next task. Keep secrets out of this handoff file.
