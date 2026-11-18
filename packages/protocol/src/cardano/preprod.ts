@@ -124,6 +124,21 @@ export class PreprodProvider {
     };
   }
 
+  async addressOutputRefs(addresses: readonly string[]): Promise<TxRef[]> {
+    check(addresses.length === 2 && new Set(addresses).size === 2 &&
+      addresses.every(address => /^addr_test1[0-9a-z]{53}$/.test(address)), "Expected two dedicated Preprod payment addresses");
+    const { value } = await this.read("address_utxos?limit=33", { _addresses: addresses, _extended: true });
+    const result = rows(value);
+    check(result.length <= 32, "Too many outputs for automatic discovery; select explicit references");
+    const refs = result.map(row => {
+      check(typeof row.address === "string" && addresses.includes(row.address) && row.is_spent === false,
+        "Discovery returned an unrequested address or spent output");
+      return parseRef(`${row.tx_hash}#${integer(row.tx_index)}`);
+    });
+    check(new Set(refs.map(ref => `${ref.txHash}#${ref.outputIndex}`)).size === refs.length, "Duplicate discovery outputs");
+    return refs;
+  }
+
   async utxo(ref: TxRef): Promise<ChainOutput> {
     parseRef(`${ref.txHash}#${ref.outputIndex}`);
     const { value } = await this.read("utxo_info", { _utxo_refs: [`${ref.txHash}#${ref.outputIndex}`], _extended: true });

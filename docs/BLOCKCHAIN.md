@@ -236,6 +236,18 @@ The source-of-truth hierarchy is ledger → authenticated chain projection → a
 
 The adapter pins Koios Preprod API v1 and requests genesis magic, fresh tip, ledger parameters, public UTxO/transaction/datum records and Ogmios evaluation. It rejects redirects, stale observations and ambiguous UTxO results. Blockfrost remains a candidate when a Preprod project ID is provisioned. [Koios API](https://www.koios.rest/api.html) · [Ogmios evaluation](https://ogmios.dev/mini-protocols/local-tx-submission/#evaluating-transactions)
 
+For the dedicated macOS Preprod setup, `tools/cardano/preprod_key_vault.swift` creates three distinct Ed25519 roles in the local login Keychain. The helper emits only public role metadata and refuses to overwrite existing roles. Keep the helper and public bootstrap files in the owner-only `~/Library/Application Support/PassageProof/preprod-p22/` directory. The `preprod-wallet init` command derives an immutable public profile from the role metadata against the Preprod provider. Preserve that profile across retries.
+
+At the [official Cardano faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), choose **Preprod Testnet** and **Receive test ADA**. Request funds separately to the issuer payment address (seed) and governance payment address (collateral). Wait for three blocks of depth and discover unspent outputs using the pinned Node toolchain from the workspace root:
+
+```sh
+vault="$HOME/Library/Application Support/PassageProof/preprod-p22"
+node dist/src/cardano/preprod-wallet.js discover "$vault/roles.public.json" \
+  "$vault/deployment.public.json" "$vault/run.preprod-config.json"
+```
+
+Discovery writes the new config only if exactly one eligible output per role is found. If several outputs qualify, choose explicit references from the observed eligible results. Discovery rereads each output by reference. The enrollment and prepare commands verify the selected references and protocol requirements again.
+
 Prepare a private local `run.preprod-config.json` outside Git with the following **public values only**. Use owner-approved synthetic testnet identities:
 
 | Field | Format |

@@ -4,11 +4,11 @@
 
 ## Current state
 
-- Current task: **P2.2 unsigned bootstrap is blocked on approved Preprod funding and public identity configuration.** The live read adapter and local unsigned builder passed their checks.
+- Current task: **P2.2 unsigned bootstrap is blocked on Preprod faucet funding.** The dedicated public identity configuration is verified. The live read adapter and local unsigned builder passed their checks.
 - Authorization: the owner authorized immediate local work through unsigned P2.2 bootstrap on 18 November and removed the local calendar gate. Explicit approval is required before signing or submitting transactions. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
 - UniHack registration: **successful**, Team Lunafy reference `UH26-FFYM2X`, as supplied by the project owner on 17 November 2026. The official organizer page confirms the build dates. The individual receipt was not independently retrieved.
 - Implementation: P1 protocol codecs and cryptography plus locally tested Plutus V3 pilot bootstrap, issuance and revision. Registry lifecycle and document revocation are disabled in the pilot. P2.2 adds Preprod reads and an unsigned bootstrap builder. No live PassageProof transaction, deployment or proof evidence exists.
-- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 baseline commit is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. P2.1 baseline is `3bc28518c08c8dd108058f09317569b997eb687d`. P2.2 is in the working tree. No remote is configured.
+- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 baseline commit is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. P2.1 baseline is `3bc28518c08c8dd108058f09317569b997eb687d`. P2.2 baseline is `34fb9a33877cbb83d9122e8f5b8f11591136cd89`. The funding-preparation evidence is recorded below. No remote is configured.
 - Apache-2.0 LICENSE is present. Public repository, video, project submission receipt and deployed addresses are pending.
 
 ## Phase ledger
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | P0 | Architecture and resumable handoff, including P0.1 remediation | P0.1 specifications/test requirements updated; documentation validation passed; runtime controls unverified | 13 Markdown files, ADR-011–018 and finding-to-test mapping |
 | P1 | Pinned foundation and crypto/codec vectors | P1.1 baseline committed. P1.2 accepted locally | 134 TypeScript tests, 107 Aiken checks, independent fixture reproduction and source scan |
-| P2 | Real Preprod issue → verify → revise vertical slice | P2.1 committed. P2.2 builder/reads verified, live unsigned candidate blocked on approved Preprod inputs | 201 Aiken and 159 TypeScript checks, live Preprod read evidence and synthetic independent CBOR evaluation |
+| P2 | Real Preprod issue → verify → revise vertical slice | P2.2 baseline committed. Dedicated identities verified, live unsigned candidate blocked on Preprod faucet inputs | 201 Aiken and 163 TypeScript checks, live Preprod read evidence and synthetic independent CBOR evaluation |
 | P3 | Key/document lifecycle and local confidentiality | Not started; multiuser/private service persistence deferred | None |
 | P4 | Evidence-grounded AI comparison | Not started | No parser/model/evaluation runs |
 | P5 | Usable core and adoption evidence | Not started | No interviews/usability evidence |
@@ -251,11 +251,19 @@ The [observed parameter file](evidence/p2.2/preprod-protocol-parameters.json) SH
 
 The test/simulation/scan logs and synthetic CBOR are ignored under `.toolchains/p22-*`. New code is in `packages/protocol/src/cardano/`, the independent Aiken check is `tools/cardano/derive_bootstrap.py`, and provider and builder tests are `packages/protocol/test/preprod.test.ts` and `bootstrap.test.ts`. No P1/P2.1 cryptographic source or fixtures changed. Changes to package files, workspace ignores, and documentation are recorded in ADR-022 and the [runbook](docs/BLOCKCHAIN.md#p22-unsigned-bootstrap-runbook).
 
-**Remaining acceptance gate:** no owner-approved funded seed or separate collateral UTxO and matching public identity configuration were supplied. No live unsigned CBOR or live CBOR hash exists. Provide approved public Preprod configuration, check the confirmed unspent outputs, derive the enrollment digest, and supply the separate detached document-key proof. Then run the live prepare command, require exact Aiken/Mesh agreement, evaluate with Ogmios, and reread funding and protocol parameters before producing the owner-review file. Transaction signing and submission are separate explicit approval steps. No transaction was signed or submitted in P2.2.
+**Remaining acceptance gate:** the two dedicated addresses have no observed UTxOs. After the owner requests free Preprod tADA to each address, wait for both outputs to meet the three-block depth requirement and check the seed and ADA-only collateral independently. Derive the detached enrollment digest using the funded seed, obtain and verify the issuer document-key proof, then run the live prepare command. Require exact Aiken/Mesh agreement, successful Ogmios evaluation and a fresh reread before writing an owner-review file. No live unsigned CBOR or live CBOR hash exists. No transaction was signed or submitted.
+
+### P2.2 dedicated funding preparation
+
+- Reverified the baseline with `npm audit --audit-level=low` (0 advisories), `npm test` (159 passed), `aiken fmt --check && aiken check -D` (201 passed) and `git diff --cached --check`. Reviewed the 19 staged files and ran Gitleaks 8.30.1 on an export of the exact index. Its two alerts are the known public synthetic fixture signatures. Committed locally as `34fb9a33877cbb83d9122e8f5b8f11591136cd89`.
+- Provisioned distinct synthetic governance payment, issuer payment and issuer document Ed25519 roles with CryptoKit and Apple Swift 6.4. Private values were stored as non-synchronizing items in the local macOS login Keychain with its default access controls. The helper exposes only role public metadata, which was independently read back and matched to the provisioned public file. Repeated provisioning refused to overwrite the roles and the public metadata remained unchanged. Private-key retrieval for signing has yet to be exercised. The macOS Keychain-selection API emitted a deprecation warning.
+- The local public profile is `~/Library/Application Support/PassageProof/preprod-p22/deployment.public.json` (0600, parent directory 0700; SHA-256 `e2d916eb3e4ac07a1666f0cb79deceb6eabc5896ef72c99fa2dc026d3d69b524`). Mesh and independent Python Blake2b-224 and CIP-19 Bech32 derivation agreed on both enterprise payment addresses. The document key is distinct and has no payment role. Network magic 1 was separately confirmed by the fixed Preprod provider.
+- `node dist/src/cardano/preprod-wallet.js discover <public-roles> <public-profile>` ran against the two dedicated addresses on 18 November at 03:42:40 UTC. Koios returned zero UTxOs at tip height 5,425,471, slot 139,290,144, epoch 326. Parameters SHA-256 `66eb079185333cf62ef1efe26c29efce6f32ef6ef17ae44402f67c42fee1b6a7`. No discovery configuration with outrefs was written.
+- The follow-up `npm test` passed **163/163** and Aiken formatting and `aiken check -D` passed **201/201**. The four new TypeScript checks cover public identity derivation, malformed or reused keys, funding eligibility and bounded provider discovery. The exact staged-source Gitleaks scan found only the same two public fixture signatures and zero confirmed secrets. The live non-empty discovery route, detached proof and real bootstrap evaluation remain pending funding.
 
 ## Handoff and change log
 
-Current stopping point: unsigned Preprod bootstrap blocked on approved funded inputs and public identity configuration. Resume with the runbook's enrollment command, then the live prepare command when the approved inputs and detached proof are supplied. Signing and submission require explicit approval.
+Current stopping point: fund the two dedicated addresses through the official Preprod faucet. Resume with discovery after three blocks of depth, then run enrollment and unsigned prepare. Payment transaction signing and submission require explicit approval.
 
 | Date | Change | Validation/status impact |
 | --- | --- | --- |
@@ -267,5 +275,6 @@ Current stopping point: unsigned Preprod bootstrap blocked on approved funded in
 | 2026-11-18 | Committed verified P1.1 baseline and accepted P1.2 local codecs/manifest | 134 TypeScript tests and 107 Aiken checks pass. Frozen vectors reproduced. Scan findings triaged. P2 awaits authorization |
 | 2026-11-18 | Committed verified P1.2 and completed local P2.1 pilot | 201 Aiken and 134 TypeScript checks pass. Plutus V3 artifact checks pass. Preprod evaluation and authorization remain pending |
 | 2026-11-18 | Committed P2.1 and implemented unsigned P2.2 bootstrap path | Live public reads verified. 159 TypeScript and 201 Aiken checks pass. Scalus and Aiken match on synthetic CBOR. Live artifact blocked on approved inputs |
+| 2026-11-18 | Committed P2.2 baseline and provisioned dedicated synthetic Preprod identities | Independent address derivation agrees. 163 TypeScript and 201 Aiken checks pass. Both addresses are awaiting faucet funding |
 
 Future entries must state actual changes, test evidence, unresolved failures and the exact next task. Keep secrets out of this handoff file.

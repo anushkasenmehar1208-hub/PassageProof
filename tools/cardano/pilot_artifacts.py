@@ -69,7 +69,10 @@ def v3_hash(script):
 
 def enterprise_testnet_address(script_hash):
     # CIP-19 header type 7 (enterprise script), address network tag 0 (testnet).
-    payload = b"\x70" + bytes.fromhex(script_hash)
+    return testnet_address(b"\x70" + bytes.fromhex(script_hash))
+
+
+def testnet_address(payload):
     bit_count = len(payload) * 8
     padded_bits = (bit_count + 4) // 5 * 5
     bits = int.from_bytes(payload, "big") << (padded_bits - bit_count)

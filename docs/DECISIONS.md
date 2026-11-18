@@ -186,6 +186,8 @@ Koios Preprod API v1 is the fixed provider for this path because it returned liv
 
 Normalize Aiken's script byte string once for ledger hashing and use the double-wrapped transport representation at Mesh APIs that decode the outer layer. Decode the resulting transaction to check that its script witness contains the exact single-wrapped ledger bytes. The unsigned builder uses two explicit, disjoint, confirmed lovelace inputs and a bounded validity interval. Fee calculation includes a conservative two-witness byte allowance. The final CBOR checks use no payment private keys, no mock signatures, and no metadata. Live owner review remains gated on approved funding and a successful live node evaluation.
 
+For the dedicated Preprod environment, generate three distinct synthetic Ed25519 roles with CryptoKit and keep their private material in the local login Keychain. Use separate enterprise payment addresses for faucet funding and keep the document key separate. Derive and validate the public profile before funding. Discover only outputs for the two profile addresses, then resolve and verify candidates by explicit reference. The deployment ID stays stable across funding retries. The enrollment proof and scripts depend on the selected seed. Wallet setup and discovery do not change the protocol or authorize transaction signing.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.
