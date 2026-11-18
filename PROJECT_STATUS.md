@@ -1,0 +1,168 @@
+# PassageProof — project status and handoff
+
+**Single source of truth for progress.** Updated: 18 November 2026 (Asia/Colombo). Team: two university students, Team Lunafy. Deadline: 15 December 2026; internal readiness target: 14 December, 18:00 Asia/Colombo. Exact organizer submission cutoff/timezone remains unconfirmed.
+
+## Current state
+
+- Current task: **P1.1 accepted locally on 18 November 2026 (Asia/Colombo).** All local acceptance checks passed. P1.2 awaits its existing separate authorization.
+- Authorization: the owner authorized immediate P1.1 implementation on 18 November and removed the local calendar gate. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
+- UniHack registration: **successful**, Team Lunafy reference `UH26-FFYM2X`, as supplied by the project owner on 17 November 2026. The official organizer page confirms the build dates. The individual receipt was not independently retrieved.
+- Implementation: local TypeScript/Aiken encoding, hashing, Ed25519 verification and synthetic vectors only. No deployment, transaction or proof evidence exists.
+- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. The working files are uncommitted and no remote is configured.
+- Apache-2.0 LICENSE is present. Public repository, video, project submission receipt and deployed addresses are pending.
+
+## Phase ledger
+
+| Phase | Planned outcome | Actual status | Evidence |
+| --- | --- | --- | --- |
+| P0 | Architecture and resumable handoff, including P0.1 remediation | P0.1 specifications/test requirements updated; documentation validation passed; runtime controls unverified | 13 Markdown files, ADR-011–018 and finding-to-test mapping |
+| P1 | Pinned foundation and crypto/codec vectors | P1.1 accepted locally. P1.2 schema/manifest work awaits authorization | 29 TypeScript tests, 61 Aiken checks, clean source reproduction and secret scan |
+| P2 | Real Preprod issue → verify → revise vertical slice | Not started | No transactions or test output |
+| P3 | Key/document lifecycle and local confidentiality | Not started; multiuser/private service persistence deferred | None |
+| P4 | Evidence-grounded AI comparison | Not started | No parser/model/evaluation runs |
+| P5 | Usable core and adoption evidence | Not started | No interviews/usability evidence |
+| P6 | Optional real Midnight fee-bound proof | Not started; gated on core acceptance | No Compact code, proof server, or proof transaction |
+| P7 | Tested public release, video and submission | Not started | None |
+
+The planned schedule, effort, phase tests and completion conditions are in [ROADMAP.md](docs/ROADMAP.md). Do not change a status because its planned date has arrived.
+
+## Completed observations and design artifacts
+
+- Read-only inspection confirmed the workspace was empty and not a Git repository. The failed Git-status command establishes absence of Git here, not a repository test failure.
+- Read official UniHack, Cardano, Aiken, CIP, Mesh, Midnight, SLBFE and supporting technical sources. Sources and limitations are in [DECISIONS.md](docs/DECISIONS.md#official-source-verification-register). Documentation capabilities are not integration evidence.
+- Documented the complete product/MVP, component/data boundaries, exact proposed signed bytes, four Cardano script templates, issuer lifecycle and independent verifier, private storage/API, evidence-based analysis, optional real Midnight proof, tests and phased delivery.
+- Manual architecture review clarified pilot-to-final deployment replacement for immutable scripts, registry deposit/input invariants, historical signature resolution across revocation, and Markdown table formatting. Changes are recorded in DECISIONS.md.
+- P1.1 has local cryptographic test evidence. Testnet connectivity, faucet funds, wallet compatibility, provider history, transaction costs, validator execution budgets, model accuracy and proof feasibility remain unmeasured.
+
+## P0.1 security remediation
+
+Owner authorized documentation corrections only. Review finding IDs below follow the eight numbered remediation requirements. **Specification addressed** means normative rules and corresponding future tests exist; it does not mean a vulnerability was fixed in running software or a control passed tests. Runtime implementation is absent.
+
+| ID / severity | Specification correction | Test requirement / gate | Design status |
+| --- | --- | --- | --- |
+| F1 High | Issuer withdrawal requires Active/safe/current signer; governance branch works with restricted registry; terminal immutable tombstone | Positive/adversarial revocation matrix and real branch receipts, P3 | Specification addressed; runtime unverified |
+| F2 High | Local CLI/viewer core; accounts/grants/private service/queues deferred; retained file protections mandatory | Capacity review, local privacy tests and reproducible core demo; 136 hours + 24 reserve | Specification addressed; capacity/estimates unvalidated |
+| F3 Medium | Strict Ed25519 rejection/exception profile; TypeScript signs, Aiken reconstructs/verifies same bytes | Invalid scalars/points/keys, runtime comparison and fail-closed behavior, P1.1 | Specification addressed; compatibility unverified |
+| F4 Medium | Exact decimal/bigint/UTF-8/time/JSON/JCS/byte-length/trailing-input profile | All intermediate golden bytes/digests and boundary/substitution tests, P1.1 | Specification addressed; runtime unverified |
+| F5 Medium | Both immediate keys change on-chain; bounded complete-history checks prevent older reuse in supported recovery tools | Contract + governance/verifier reuse/missing-history tests, P3 | Specification addressed; governance trust remains |
+| F6 Medium | Public identity separate from private cases; run/case-scoped caches and deletion | Local run isolation; identical multi-case imports/access/deletion before deferred service activation | Specification addressed; runtime unverified/deferred |
+| F7 Medium | Login exempts only prior authentication; pre-session CSRF/origin/JSON/CORS/session rotation | Cross-origin/fixation/concurrency and positive login before service activation | Specification addressed; endpoint deferred |
+| F8 Low | Complete script/source/tool/parameter/Plutus artifacts and independent derivation | Manifest schema P1.2; clean builds/independent policy IDs P2/release | Specification addressed; reproducibility unverified |
+
+Normative owners: [BLOCKCHAIN](docs/BLOCKCHAIN.md), [SECURITY](docs/SECURITY.md), [ROADMAP](docs/ROADMAP.md), [API](docs/API.md), [DATABASE](docs/DATABASE.md), [AI_SYSTEM](docs/AI_SYSTEM.md). Required evidence is mapped in [TESTING](docs/TESTING.md#p01-finding-to-test-traceability); rationale/compatibility in ADR-011–018 in [DECISIONS](docs/DECISIONS.md#p01-security-remediation-decisions). Original fixed commitment/header formulas are preserved; stricter inputs and lifecycle rules are not yet a frozen/tested v1 release.
+
+Files modified for P0.1: `AGENTS.md`, `PROJECT_STATUS.md`, `README.md`, and all ten existing `docs/*.md` files. PRODUCT/ARCHITECTURE/README/AGENTS changed only to reconcile mandatory/deferred scope and handoff. No files added, no code, dependencies, Git initialization, wallets, transactions, deployment or publication. No runtime tests or secret scan were run for P0.1.
+
+Historical P0.1 readiness: documentation prerequisites passed. The owner superseded the local 19 November start restriction on 18 November. Completion/freezing still requires an exercised compatible toolchain, cross-runtime/encoding tests and actual secret scan. A native verifier/profile mismatch blocks P1.1 completion; do not waive it. No P1.2 or later work is authorized by this remediation. Remaining risks: governed historical key freshness, provider completeness/truth/freshness, native crypto compatibility, script cost/parameter reproducibility, local parser confinement, opening/key loss and unconfirmed human capacity/cutoff. These are explicit future validation gates, not silently resolved claims.
+
+## Validation evidence
+
+| Check | Actual result | Scope |
+| --- | --- | --- |
+| Workspace inspection | Empty directory observed; `git status` returned “not a git repository” | Read-only starting-state inspection |
+| Official documentation | Read through web tools during 16–17 November 2026 | Capability/reference research; see source register |
+| Required file, local-link, code-fence and table validation | PASS, exit 0: all 13 requested files; no extra files; nonempty documents, local targets/anchors and Markdown structure valid. Executed the Python 3 stdlib recipe in [TESTING.md](docs/TESTING.md#phase-0-documentation-check) on 17 November 2026 | Documentation only; no installed packages |
+| Cross-document architecture review | Completed; product constraints, byte/data/API boundaries, lifecycle, immutable deployment handling, phase gates and truthful claims reviewed; corrections applied | Specification review, not a cryptographic/security audit |
+| Phase 0 application/Aiken/Compact/E2E tests | Not run during architecture | P1.1 local evidence follows separately |
+| P0.1 documentation integrity and static consistency | PASS, exit 0: 13 files, 52 local links, fences/tables; 8 finding mappings/8 remediation ADRs; 136+24=160 hours; 5 field-width totals; obsolete rules absent | Executed TESTING.md's Python 3 stdlib recipe; no runtime security assurance |
+| P0.1 manual cross-document review | Completed: authority branches, distinct-epoch recovery, canonical boundaries, core/deferred scope, retained privacy, phase/approval gates and competition requirements reconciled | Specification review only; tests for these controls are future requirements |
+
+P0.1 validation environment: existing Python **3.14.7**, local macOS workspace; no install. Executed the documented `python3 - <<'PY'` recipe from TESTING.md (loaded into Python with `exec(compile(...))`) at **2026-11-17 11:36:12 UTC / 17:06:12 Asia/Colombo**, exit 0. Captured output:
+
+```text
+PASS: 13 requested files; 52 local links; fences/tables valid
+PASS: 8 finding mappings; 8 remediation ADRs; 136+24=160 hours; 5 protocol width totals; obsolete rules absent
+```
+
+Uncommitted documentation snapshot SHA-256: `3c51f7b5cefa475b957c9adf1e2cdf6a685af9af72afbe4da5179208eeea53e2`. This hashes the newline-terminated, sorted list of `<relative-path> <SHA256(file bytes)>` for the 12 Markdown files excluding this status file, avoiding a self-referential hash. At the time of the P0.1 snapshot Git was uninitialized and the strict inventory found no implementation files. P0.1 performed no runtime tests or secret scan. These checks validate documentation structure/arithmetic/traceability, not security implementation.
+
+## P1.1 toolchain preflight
+
+Before the owner changed the local start policy on 18 November 2026 (Asia/Colombo), reviewed the P0.1 requirements and reran the documentation recipe in [TESTING.md](docs/TESTING.md#phase-0-documentation-check), exit 0. Host: Darwin arm64. `node --version` returned `v22.22.2`, `npm --version` returned `10.9.7`, and `git --version` returned `2.54.0 (Apple Git-157)`. Aiken was absent from PATH and `git status --short --branch` confirmed the workspace is still uninitialized. This was the read-only preflight. The exercised versions and results below supersede its candidate observations.
+
+Checked on 17 November 2026. These are version candidates for the first install and compatibility run.
+
+| Tool | Verified candidate | Evidence |
+| --- | --- | --- |
+| Node.js and npm | Node.js 24.22.3 LTS with npm 11.19.1 | [Node.js release](https://nodejs.org/en/blog/release/v24.22.3) and [official distribution index](https://nodejs.org/dist/index.json) |
+| TypeScript | 7.0.2 | [Microsoft release](https://github.com/microsoft/TypeScript/releases/tag/v7.0.2) and [npm package metadata](https://registry.npmjs.org/typescript/latest) |
+| Aiken | 1.1.24 with a release binary for Apple Silicon | [Aiken release](https://github.com/aiken-lang/aiken/releases/tag/v1.1.24) |
+| Aiken stdlib | 4.0.0 declares compiler `v1.1.24` and Plutus V3 | [Tagged package manifest](https://raw.githubusercontent.com/aiken-lang/stdlib/v4.0.0/aiken.toml) |
+
+Host observations: Apple Silicon macOS, Node.js 22.22.2 and npm 10.9.7 already available, and Aiken unavailable on PATH. `git status --short --branch` confirms Git initialization is pending. No project toolchain was installed or pinned, and no protocol tests or secret scan were run. Recheck the release metadata when the build window opens, then verify the selected combination with an actual install, compilation and test run.
+
+## Risk register and earliest resolution gates
+
+| ID | Risk / current evidence | Priority | Owner / gate | Response and completion signal |
+| --- | --- | --- | --- | --- |
+| R01 | P1.1 local Aiken/stdlib/Node passed; Mesh/wallet/ledger compatibility untested | High | A, P1/P2 | Pin versions; shared vectors; evaluate and confirm actual transactions |
+| R02 | State-token/initial-mint/serialization bugs or execution budget overrun | High | A + B review, P2 | Adversarial tests, size/budget measurements, independent verifier; never remove security checks to fit |
+| R03 | Chain provider may lack historical reference inputs; outage/quota/faucet delay | High | A, P2 | Test exact reads early; documented alternative provider/node; unknown/stale states and recorded honest demo fallback |
+| R04 | Issuer onboarding is centrally governed, not official identity verification | High | Both, P0 onward | Demo-only identities; scoped evidence UI; no endorsement claims; production onboarding outside deadline |
+| R05 | Compromised/lost keys or governance root | High | A, P3 | Separate local keys; tested suspend/rotate/unsafe marker; disclose no governance-key recovery |
+| R06 | Private data leakage through chain/logs/files/exports or object authorization | Critical | B + A review, P2/P3 | Full transaction/log inspection, encryption and IDOR/purge/restore tests; synthetic-only scope |
+| R07 | AI/parser hallucinations, inaccurate spans, poor PDF extraction | High | B, P4 | Narrow English text-PDF scope, validated evidence, held-out evaluation and explicit partial results |
+| R08 | Midnight recent ledger changes, proving resource needs and proof latency | High, optional | A, P6 only | Current version matrix; 4-hour compatibility gate; 12-hour total cap; defer by 9 December if incomplete |
+| R09 | Two developers may lack the revised 160 mandatory/contingency hours | High | Both, P1/P2 | Confirm capacity; 136 core + 24 reserve; re-estimate after foundation/first transaction; Midnight needs extra capacity |
+| R10 | Adoption depends on participating issuers; no partner/user validation | High | B, P5 | Clearly labeled payer/adoption hypotheses and synthetic usability research if authorized/available |
+| R11 | Local private-file permissions/encryption/export/cleanup untested; service DB/hosting deferred | Medium | B, P3 | Test local boundaries; no private HTTP routes; full auth/DB/backup gates before deferred activation |
+| R12 | Exact submission cutoff remains unconfirmed. Owner supplied successful registration and the organizer lists 19 November as the build start | Medium | Team leader, before submission | Confirm exact submission cutoff with organizer |
+| R13 | AI provider, documented API, retention behavior and monetary budget unselected | Medium | B, P4 | Paid inference disabled until configured; real evaluated request or honest deterministic-only scope |
+| R14 | Public testnet reorg/reset or stale evidence near deadline | Medium | A, P2/P7 | Pin network/deployment, reconcile current chain, re-record actual receipts if reset; label recordings |
+
+<a id="exact-next-implementation-task--p11-starts-19-november"></a>
+## P1.1 implementation and acceptance
+
+Completed **18 November 2026 (Asia/Colombo)**, Darwin arm64, local branch `main` with no commit. Toolchains were installed into ignored `.toolchains/`. Node, Aiken and Gitleaks release archives passed their published SHA-256 checks. Both dependency lockfiles are present.
+
+| Tool | Exercised version |
+| --- | --- |
+| Node.js / OpenSSL | v24.22.3 / 3.5.9 |
+| npm | 11.19.1 |
+| TypeScript | 7.0.2 |
+| Node type declarations | 24.10.1 |
+| Aiken | v1.1.24+bacbeb3 |
+| Aiken stdlib / target | v4.0.0 / Plutus V3 |
+| Git / Gitleaks | Apple Git 2.54.0 (Apple Git-157) / 8.30.1 |
+
+| Command or check | Final result |
+| --- | --- |
+| `git init -b main` | Local empty repository initialized |
+| `npm ci --ignore-scripts --no-fund` | Pinned lockfile install succeeded. npm reported 0 vulnerabilities in the installed dependency set |
+| `npm test` | TypeScript compiled. Node tests: **29 passed, 0 failed, 0 skipped** |
+| `(cd contracts/cardano && aiken fmt --check && aiken check)` | **61 passed, 0 failed**, compiler reported 0 errors and 0 warnings |
+| `npm run build`, `node dist/test/generate-fixtures.js`, `(cd contracts/cardano && aiken fmt)` | Explicit regeneration. In a fresh source copy, `cmp` confirmed unchanged JSON fixture, Aiken projection and Aiken lockfile |
+| Python 3 `struct` and `hashlib` read-only cross-check | Independently reproduced both metadata/commitment/header vectors, both asset names and the enrollment digest |
+| `git ls-files --cached --others --exclude-standard -z` copied to a fresh directory, then `gitleaks dir . --redact=100 --no-banner --report-format json --report-path <local-report>` | **Exit 0, no leaks found**, with default rules and no exclusions other than normal Git ignored files. Both suites also passed after dependency installation in the fresh source copy |
+
+TypeScript generated the fixture signatures. Aiken independently assembled the typed fields and verified those same signatures. Rejection checks include tampered bytes, wrong keys, scalar bounds, point encodings, width errors, network/deployment/document/revision/domain changes and bigint overflow. TypeScript also tests the JSON, timestamp and binary parser boundaries. The first test run found transcription errors in the RFC known-answer data and maximum-size hash expectation. These were corrected against the RFC and an independent Python hash. All rejection expectations were retained.
+
+Native probes recorded a difference for overlong public keys. Node's native import accepted the probed extra byte and verified the signature. Aiken rejected the width at evaluation. The production protocol guards rejected the input before native verification in both runtimes. Node reported an exception for the truncated key probe, while Aiken failed evaluation on all four malformed key/signature widths. The protocol rejection tests passed for every shared negative vector. Initial Gitleaks alerts comprised 17 false positives in the source copy (public fixture values and one prose line). The scan of a built copy counted an additional duplicate generated JS alert. Clearer field names and wording removed these without disabling scanner rules or omitting any case.
+
+Local ignored evidence is in `.toolchains/node-results.log`, `.toolchains/aiken-results.json` and `.toolchains/final-secret-scan.json`. The released-source candidate is identifiable by file digests below. The scan used the source inventory before dependency install and excluded generated build caches, downloaded toolchains and dependency trees. No Git history exists to scan.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `packages/protocol/test/fixtures/protocol-v1.json` | `45ea3b052851fa372c6fdbd066b1f7662673d4b73e84ecf4ad873cbe248ca52e` |
+| `contracts/cardano/lib/protocol_vectors.ak` | `b3996ea8805ca24e6a3fa603d6b9bbb2e354bf31972696e9d641c94929622649` |
+| Revision 1 digest | `eeeaa484da84a97807348504a9e17c563001ee0b609370498e524bf94b6cbd50` |
+| Revision 2 digest | `14e94582ea3d0259bfbb7683cb25589e386a98d92e265748b52a25fed5aba3fd` |
+| Enrollment digest | `d61f32d8403da22a61a695e5ea6d6cd55c5691e66031a341f89021f679f89d61` |
+
+Added `.gitignore`, `.node-version`, LICENSE, npm package/lock files, `tsconfig.json`, Aiken package/lock files and two Aiken modules, two TypeScript source modules, fixture generator, test suite and JSON fixture. Updated AGENTS, README, ROADMAP, DECISIONS and this status. The frozen vectors use an RFC test key with no deployment authority. Project decisions remain in ADR-011–019.
+
+**Acceptance** — all P1.1 local criteria passed. P1.2 owns full datum/redeemer codecs and deployment-manifest schema. Actual Cardano ledger behavior, script costs and provider history remain later validation gates. The local work date precedes the organizer's published window. Its submission eligibility has not been independently confirmed.
+
+## Handoff and change log
+
+Current stopping point: P1.1 acceptance recorded. Next authorized work can start upon the applicable approval, without a calendar pause. P1.2 is the next roadmap task and needs its separate authorization. Testnet transactions and publication likewise require their applicable authorization.
+
+| Date | Change | Validation/status impact |
+| --- | --- | --- |
+| 2026-11-16 | Empty workspace inspected; official-source research started | No prior implementation to preserve |
+| 2026-11-17 | Phase 0 files completed; protocol/trust/optional-proof boundaries specified and reviewed | Documentation validator passed; architecture approval pending; all implementation remains not started |
+| 2026-11-17 | Recorded narrow owner approval, successful registration and official version preflight | Implementation pending 19 November build window |
+| 2026-11-17 | P0.1 documents eight security remediations and corresponding tests; ADR-011–018; reduced mandatory roadmap | Documentation checks pass with evidence above; stopped after P0.1; no implementation/phase advancement |
+| 2026-11-18 | Owner lifted local calendar gate and P1.1 implemented and verified | 29 Node tests and 61 Aiken checks pass. Clean source reproduction and default secret scan pass. P1.2 awaits approval |
+
+Future entries must state actual changes, test evidence, unresolved failures and the exact next task. Keep secrets out of this handoff file.
