@@ -4,11 +4,11 @@
 
 ## Current state
 
-- Current task: **P2.1 accepted locally on 18 November 2026 (Asia/Colombo).** P2.2 and transaction activity await applicable authorization.
-- Authorization: the owner authorized immediate local work through P2.1 on 18 November and removed the local calendar gate. Explicit approval is required before signing or submitting transactions. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
+- Current task: **P2.2 unsigned bootstrap is blocked on approved Preprod funding and public identity configuration.** The live read adapter and local unsigned builder passed their checks.
+- Authorization: the owner authorized immediate local work through unsigned P2.2 bootstrap on 18 November and removed the local calendar gate. Explicit approval is required before signing or submitting transactions. The organizer's published competition window remains a separate eligibility question. Future phases follow verified prerequisites and applicable authorization.
 - UniHack registration: **successful**, Team Lunafy reference `UH26-FFYM2X`, as supplied by the project owner on 17 November 2026. The official organizer page confirms the build dates. The individual receipt was not independently retrieved.
-- Implementation: P1 protocol codecs and cryptography plus locally tested Plutus V3 pilot bootstrap, issuance and revision. Registry lifecycle and document revocation are disabled in the pilot. No deployment, transaction or proof evidence exists.
-- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 baseline commit is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. P2.1 is in the working tree. No remote is configured.
+- Implementation: P1 protocol codecs and cryptography plus locally tested Plutus V3 pilot bootstrap, issuance and revision. Registry lifecycle and document revocation are disabled in the pilot. P2.2 adds Preprod reads and an unsigned bootstrap builder. No live PassageProof transaction, deployment or proof evidence exists.
+- Workspace: `/Users/lenujan/Projects/Lunafy/PassageProof`, local Git initialized on branch `main`. P1.1 baseline commit is `69889880978adb89404a85f27cecb986cfae9d0c`. P1.2 baseline commit is `b77b5be8ca6e4dd71e5851ad8f9677ab36df8f10`. P2.1 baseline is `3bc28518c08c8dd108058f09317569b997eb687d`. P2.2 is in the working tree. No remote is configured.
 - Apache-2.0 LICENSE is present. Public repository, video, project submission receipt and deployed addresses are pending.
 
 ## Phase ledger
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | P0 | Architecture and resumable handoff, including P0.1 remediation | P0.1 specifications/test requirements updated; documentation validation passed; runtime controls unverified | 13 Markdown files, ADR-011–018 and finding-to-test mapping |
 | P1 | Pinned foundation and crypto/codec vectors | P1.1 baseline committed. P1.2 accepted locally | 134 TypeScript tests, 107 Aiken checks, independent fixture reproduction and source scan |
-| P2 | Real Preprod issue → verify → revise vertical slice | P2.1 accepted locally. P2.2/P2.3 and real Preprod tests pending | 201 Aiken and 134 TypeScript checks plus independently checked synthetic pilot artifacts |
+| P2 | Real Preprod issue → verify → revise vertical slice | P2.1 committed. P2.2 builder/reads verified, live unsigned candidate blocked on approved Preprod inputs | 201 Aiken and 159 TypeScript checks, live Preprod read evidence and synthetic independent CBOR evaluation |
 | P3 | Key/document lifecycle and local confidentiality | Not started; multiuser/private service persistence deferred | None |
 | P4 | Evidence-grounded AI comparison | Not started | No parser/model/evaluation runs |
 | P5 | Usable core and adoption evidence | Not started | No interviews/usability evidence |
@@ -217,9 +217,45 @@ Actual log files remain ignored under `.toolchains/p21-node-results.log`, `.tool
 
 **Acceptance:** local P2.1 implementation, regression suites, reproducible artifacts and independent derivation pass. Full serialized transaction size, minimum UTxO/fee assumptions, ledger execution, spendable real testnet seeds, provider history, wallet compatibility, and release receipt/manifest remain unverified. Lifecycle acceptance is deferred to P3.
 
+## P2.2 unsigned Preprod bootstrap evidence
+
+P2.1 baseline reverified with `npm test` (134/134), `aiken fmt --check && aiken check -D` (201/201), recompilation and `cmp` of both evidence files, `git diff --cached --check`, staged file review and Gitleaks of the exact index. The two alerts were the previously identified RFC-key public fixture signatures. The resulting local commit is `3bc28518c08c8dd108058f09317569b997eb687d`.
+
+The unsigned path pins Mesh transaction and core-cst **1.9.1** and Koios Preprod API v1. The upstream dependency graph initially reported four npm advisories, traced to `ip-address`. The compatible local path was retested with a lockfile override at 10.7.6. Both install and audit on the final lockfile reported zero advisories. Tools exercised: Node 24.22.3, npm 11.19.1, TypeScript 7.0.2, Aiken v1.1.24+bacbeb3 and stdlib 4.0.0, Python 3.14.7, Gitleaks 8.30.1. Project source remains strict TypeScript. ADR-022 records the vendor declaration and script-wrapper handling.
+
+**Live read observations:** the [sanitized Preprod probe](evidence/p2.2/preprod-read-probe.json) at 03:25:38 UTC / 08:55:38 Asia/Colombo on 18 November verified genesis magic 1 and tip at block 5,425,421, slot 139,289,094 (epoch 326). Koios returned current ledger parameters, a historical transaction with a reference input, the resolved reference output from block 4,066,836, a separate extended output with an inline datum, and the datum bytes. The 237-byte datum matched an independent Blake2b-256 hash. Evidence-only sample outputs belong to unrelated transactions. An earlier transport failure passed on retry. Blockfrost returned 403 without a project ID. Koios Ogmios `queryNetwork/tip` was reachable. No live bootstrap `evaluateTransaction` call was made because the project lacks approved funding inputs.
+
+The [observed parameter file](evidence/p2.2/preprod-protocol-parameters.json) SHA-256 is `66eb079185333cf62ef1efe26c29efce6f32ef6ef17ae44402f67c42fee1b6a7`. Observed parameters included 4,310 lovelace per output byte, fee 155,381 lovelace plus 44 per byte and execution charges, 150% collateral, max unsigned/fully witnessed transaction limit 16,384 bytes, and transaction execution limits of 17,500,000 memory and 10,000,000,000 CPU steps. Fresh parameters must be queried at the next real attempt.
+
+**Local CBOR evidence only:** [synthetic bootstrap simulation](evidence/p2.2/synthetic-bootstrap-simulation.json). Mesh applied the pinned ABI and matched Aiken/Python script bytes, policy ID, registry address, and asset name for the local fixture. The builder decoded the final CBOR and checked exact seed/collateral, two required signers, zero signing witnesses, pinned V3 script witness, one state NFT, inline initial datum, change, collateral return, minimum ADA and caps. Scalus and independent Aiken evaluated the same compiled mint witness against synthetic UTxOs.
+
+| Measurement | Synthetic local result |
+| --- | --- |
+| Unsigned CBOR SHA-256 | `72646c730644d5a521dbbbebcadac4c5499ad6a1585531eff950f8a0f4288176` |
+| Body hash | `5e5f3efc02f1d6cbd2cfe30a8daf960c8527450f23a40dc52d578609976712c2` |
+| Bytes | 3,672 unsigned with a 3,892-byte signed-size allowance |
+| Fee and state deposit | 362,812 and 1,935,190 lovelace, respectively |
+| Collateral at risk | 544,218 lovelace, with 9,455,782 lovelace return |
+| Scalus and Aiken measured units | Both 343,509 memory and 179,088,648 steps |
+| Allocated units | 377,860 memory and 196,997,513 steps |
+
+| Command or verification | Result |
+| --- | --- |
+| `npm ci --ignore-scripts --no-fund`; `npm audit --audit-level=low`; `npm test` in a fresh source copy | **159 passed**, 0 failed or skipped. Final audit reported 0 vulnerabilities |
+| Node P1 and pilot generators, Python state-vector oracle, Aiken format and `cmp` | Both P1 JSON fixtures, all three Aiken projections and Aiken lock reproduced byte-for-byte |
+| `(cd contracts/cardano && aiken fmt --check && aiken check -D)` | **201 passed**, 0 failed or warnings |
+| `aiken tx simulate --zero-time 1655769600000 --zero-slot 86400 --slot-length 1000` with the three generated synthetic CBOR files | Compiled bootstrap mint succeeds. Units exactly match Scalus |
+| `node dist/src/cardano/preprod-cli.js probe <tx> <txid#index> <datum-hash>` | Live Preprod tip, parameters, historic reference and UTxO reads plus independent datum hash match |
+| `python3 tools/cardano/derive_bootstrap.py` with local fixture seed and identity settings | Aiken/Python matches frozen registry script, bootstrap policy and asset name. Mesh comparison passes in Node |
+| Gitleaks default rules with redacted report | 2 known public synthetic fixture alerts, 0 confirmed secrets |
+
+The test/simulation/scan logs and synthetic CBOR are ignored under `.toolchains/p22-*`. New code is in `packages/protocol/src/cardano/`, the independent Aiken check is `tools/cardano/derive_bootstrap.py`, and provider and builder tests are `packages/protocol/test/preprod.test.ts` and `bootstrap.test.ts`. No P1/P2.1 cryptographic source or fixtures changed. Changes to package files, workspace ignores, and documentation are recorded in ADR-022 and the [runbook](docs/BLOCKCHAIN.md#p22-unsigned-bootstrap-runbook).
+
+**Remaining acceptance gate:** no owner-approved funded seed or separate collateral UTxO and matching public identity configuration were supplied. No live unsigned CBOR or live CBOR hash exists. Provide approved public Preprod configuration, check the confirmed unspent outputs, derive the enrollment digest, and supply the separate detached document-key proof. Then run the live prepare command, require exact Aiken/Mesh agreement, evaluate with Ogmios, and reread funding and protocol parameters before producing the owner-review file. Transaction signing and submission are separate explicit approval steps. No transaction was signed or submitted in P2.2.
+
 ## Handoff and change log
 
-Current stopping point: P2.1 local acceptance recorded. **Next task is P2.2 unsigned Preprod bootstrap integration** once authorized. Pin the provider/SDK, validate reference-input and datum history reads, read current protocol parameters, and select a confirmed unspent Preprod seed. Reapply the verified templates to the approved testnet deployment and governance parameters, then build and evaluate the unsigned bootstrap CBOR with the required signer set. Check datum, minted asset, destination, serialized size, fees and execution limits. Obtain explicit approval before signing or submitting. Issuance and revision follow bootstrap receipt verification.
+Current stopping point: unsigned Preprod bootstrap blocked on approved funded inputs and public identity configuration. Resume with the runbook's enrollment command, then the live prepare command when the approved inputs and detached proof are supplied. Signing and submission require explicit approval.
 
 | Date | Change | Validation/status impact |
 | --- | --- | --- |
@@ -230,5 +266,6 @@ Current stopping point: P2.1 local acceptance recorded. **Next task is P2.2 unsi
 | 2026-11-18 | Owner lifted local calendar gate and P1.1 implemented and verified | 29 Node tests and 61 Aiken checks pass. Clean source reproduction and default secret scan pass. P1.2 awaits approval |
 | 2026-11-18 | Committed verified P1.1 baseline and accepted P1.2 local codecs/manifest | 134 TypeScript tests and 107 Aiken checks pass. Frozen vectors reproduced. Scan findings triaged. P2 awaits authorization |
 | 2026-11-18 | Committed verified P1.2 and completed local P2.1 pilot | 201 Aiken and 134 TypeScript checks pass. Plutus V3 artifact checks pass. Preprod evaluation and authorization remain pending |
+| 2026-11-18 | Committed P2.1 and implemented unsigned P2.2 bootstrap path | Live public reads verified. 159 TypeScript and 201 Aiken checks pass. Scalus and Aiken match on synthetic CBOR. Live artifact blocked on approved inputs |
 
 Future entries must state actual changes, test evidence, unresolved failures and the exact next task. Keep secrets out of this handoff file.

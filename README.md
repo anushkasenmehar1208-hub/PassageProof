@@ -49,4 +49,6 @@ P1.2 golden state vectors are in `packages/protocol/test/fixtures/state-v1.json`
 
 For a clean local build of the Plutus V3 pilot artifacts and independent hash/address checks, run `python3 tools/cardano/pilot_artifacts.py --out <fresh-directory>` with pinned Aiken on PATH. Compare the output to `evidence/p2.1/`. These artifacts use synthetic parameters and have no deployment receipts. Lifecycle actions reject in this pilot.
 
+The P2.2 [unsigned bootstrap runbook](docs/BLOCKCHAIN.md#p22-unsigned-bootstrap-runbook) describes the live Preprod inputs and local simulation commands. The live path accepts only explicitly approved seed and collateral references.
+
 The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **15 December 2026**. Repository publication, the full LICENSE file, and project submission remain future work. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)

@@ -232,6 +232,33 @@ Proposed Cardano network: **Preprod, network magic 1**. The [Cardano network gui
 
 The source-of-truth hierarchy is ledger → authenticated chain projection → app display. Lack of current chain data yields `unknown`; a saved receipt is historical evidence only.
 
+### P2.2 unsigned bootstrap runbook
+
+The adapter pins Koios Preprod API v1 and requests genesis magic, fresh tip, ledger parameters, public UTxO/transaction/datum records and Ogmios evaluation. It rejects redirects, stale observations and ambiguous UTxO results. Blockfrost remains a candidate when a Preprod project ID is provisioned. [Koios API](https://www.koios.rest/api.html) · [Ogmios evaluation](https://ogmios.dev/mini-protocols/local-tx-submission/#evaluating-transactions)
+
+Prepare a private local `run.preprod-config.json` outside Git with the following **public values only**. Use owner-approved synthetic testnet identities:
+
+| Field | Format |
+| --- | --- |
+| `deploymentId` | 32-byte lowercase hex deployment identifier |
+| `governancePaymentKeyHash`, `issuerPaymentKeyHash` | Two distinct approved Preprod payment key hashes, 28 bytes each |
+| `issuerPublicKey` | Raw document Ed25519 verification key, 32 bytes |
+| `seed`, `collateral` | Explicit distinct `txid#index` references on Preprod. Each must be a confirmed plain lovelace output controlled by one of the two approved payment keys |
+| `enrollmentProof` | Raw 64-byte Ed25519 signature on the detached enrollment digest. Include only for `prepare` |
+
+Build with pinned Node/npm and use pinned Aiken on PATH:
+
+```sh
+npm ci --ignore-scripts --no-fund
+npm run build
+node dist/src/cardano/preprod-cli.js enrollment ./run.preprod-config.json
+node dist/src/cardano/preprod-cli.js prepare ./run.preprod-config.json ./run.bootstrap-review.json
+```
+
+The enrollment command checks both outputs and derives the public digest. The two commands use different config stages. Provide the detached proof from the separately held document key before the second command. The prepare command requires agreement between Aiken/Python and Mesh artifact application. It checks the pinned script witness bytes, signer set, datum, mint, fee, minimum ADA, execution budget, collateral return and bounded validity. Local Scalus and live Ogmios evaluation must succeed. The command rereads both inputs and parameters before writing a new 0600 review file. The transaction has no payment-key witnesses. Any transaction signing or submission requires explicit owner approval.
+
+The checked public history outputs under `evidence/p2.2/` demonstrate provider capabilities. They are third-party outputs and may not serve as PassageProof funding. Use a new allowed configuration and fresh ledger parameters for each actual review. If the provider is unavailable or the inputs cannot be resolved, resolve that condition before producing a live artifact.
+
 ## 8. Independent bundle and verifier
 
 Private `VerificationBundleV1` includes schema/algorithm labels, trusted-deployment identifier (not a new trust root), document asset and mint seed, revision header, issuer signature, original metadata, private opening, file digest, relevant transaction IDs/output references, and an optional historical public-data cache. The original PDF is supplied separately. Raw keys in a bundle are hints only; authenticated registry history must agree. No wallet or issuer private key is exported.

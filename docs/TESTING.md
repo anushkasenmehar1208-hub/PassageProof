@@ -171,6 +171,23 @@ Run `npm test` and `(cd contracts/cardano && aiken fmt --check && aiken check -D
 
 Reproduce the TypeScript-generated pilot signatures with `npm run build`, then `node dist/test/generate-pilot-vectors.js` and `(cd contracts/cardano && aiken fmt)`. Build and independently check artifacts with `python3 tools/cardano/pilot_artifacts.py --out <fresh-directory>`. Compare both JSON artifacts and all regenerated vectors against the frozen files. Handler execution units are local estimates from the test runner. P2.2 still needs complete unsigned-CBOR size, minimum UTxO, fees, reference input resolution and node evaluation with current Preprod parameters.
 
+### P2.2 unsigned bootstrap checks
+
+The Node tests compare Mesh application to frozen Aiken artifacts, execute the compiled mint script with Scalus, decode and check the unsigned CBOR, and assert the deterministic CBOR/body hashes. Negative tests cover spent/unconfirmed funding, same-input collateral, wrong network and signer, token/datum contamination, proof and seed substitution, insufficient ADA, and size/execution limits. Provider tests check the fixed origin, network magic, freshness, extended output/position and malformed protocol data using fixtures. Live read evidence and the synthetic unsigned result remain separately labeled.
+
+To independently run the same synthetic CBOR through Aiken:
+
+```sh
+npm run build
+PASSAGEPROOF_SYNTHETIC_EXPORT_DIR=.toolchains/p22-synthetic node --test dist/test/bootstrap.test.js
+aiken tx simulate --zero-time 1655769600000 --zero-slot 86400 --slot-length 1000 \
+  .toolchains/p22-synthetic/synthetic-unsigned.hex \
+  .toolchains/p22-synthetic/synthetic-inputs.hex \
+  .toolchains/p22-synthetic/synthetic-outputs.hex
+```
+
+The synthetic references have no funded Preprod outputs. Local simulation cannot satisfy the live unsigned bootstrap acceptance gate. Live acceptance additionally requires independently checked approved inputs, a fresh node evaluation of the exact candidate, and a separate owner approval for any later signing or submission.
+
 ## Real Cardano vertical-slice recipe
 
 1. Pin toolchain/source artifacts, testnet provider/network and wallet; fund with faucet tADA and confirm matching network state.

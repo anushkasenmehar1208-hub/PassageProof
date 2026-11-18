@@ -178,6 +178,14 @@ Accepted for the authorized local pilot on 18 November 2026. Build four Plutus V
 
 Use checked reference input identity, not a provider verdict, on-chain. Keep separate local and release evidence. The local build independently checks V3 language-tagged script hashes and CIP-19 enterprise addresses against Aiken. It records source and artifact digests and uses only synthetic parameters. Network receipt, wallet compatibility, live ledger execution limits and the release manifest remain P2.2/P2.3 gates. [CIP-19](https://cips.cardano.org/cip/CIP-0019) · [Aiken language tags](https://aiken-lang.org/fundamentals/what-i-wish-i-knew)
 
+### ADR-022 — P2.2 unsigned Preprod adapter and Mesh SDK
+
+Use `@meshsdk/transaction` and `@meshsdk/core-cst` 1.9.1. The installed upstream dependency graph initially reported an `ip-address` advisory. Pin the transitive package to 10.7.6 and retain the exercised lockfile. TypeScript checks project source in strict mode. Declaration checking is skipped for third-party declarations with unresolved upstream type references. Runtime and serialization behavior are covered by the protocol suites.
+
+Koios Preprod API v1 is the fixed provider for this path because it returned live magic-1 network parameters, historical references, UTxOs and datum bytes without credentials. Blockfrost returned HTTP 403 without a project ID. Ogmios transaction evaluation is a separate RPC from submission. The application exposes only unsigned evaluation on the pinned Preprod origin. The evidence sample is third-party read-only data. [Koios API](https://www.koios.rest/api.html) · [Ogmios evaluation](https://ogmios.dev/mini-protocols/local-tx-submission/#evaluating-transactions)
+
+Normalize Aiken's script byte string once for ledger hashing and use the double-wrapped transport representation at Mesh APIs that decode the outer layer. Decode the resulting transaction to check that its script witness contains the exact single-wrapped ledger bytes. The unsigned builder uses two explicit, disjoint, confirmed lovelace inputs and a bounded validity interval. Fee calculation includes a conservative two-witness byte allowance. The final CBOR checks use no payment private keys, no mock signatures, and no metadata. Live owner review remains gated on approved funding and a successful live node evaluation.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.
