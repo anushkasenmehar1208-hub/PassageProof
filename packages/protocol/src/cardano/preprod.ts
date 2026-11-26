@@ -17,6 +17,12 @@ export type ChainOutput = Readonly<{
   ref: TxRef; address: string; lovelace: bigint; height: number; spent: boolean; assets: unknown[];
   hasDatum: boolean; hasReferenceScript: boolean;
 }>;
+export type VerificationTip = Pick<Tip, "hash" | "height" | "slot" | "time">;
+export type MintHistory = {
+  hash: string; block: string; height: number; slot: number; depth: number;
+  cbor: string; validContract: boolean; policy: string;
+};
+export type AssetOutput = ChainOutput & { inlineDatum: string; datumHash: string };
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -166,6 +172,60 @@ export class PreprodProvider {
       references: rows(selected.reference_inputs ?? []).map(ref => parseRef(`${ref.tx_hash}#${ref.tx_index}`)) };
   }
 
+  async verificationTip(): Promise<VerificationTip> {
+    const [genesis, latest] = await Promise.all([this.read("genesis?select=networkmagic,networkid"), this.read("tip")]);
+    const network = rows(genesis.value);
+    check(network.length === 1 && network[0]?.networkmagic === "1" && network[0]?.networkid === "Testnet",
+      "Provider does not identify as Cardano Preprod");
+    const [tip, ...others] = rows(latest.value);
+    check(tip && others.length === 0, "Preprod tip unavailable or ambiguous");
+    return { hash: hash(tip.hash), height: integer(tip.block_height, 1), slot: integer(tip.abs_slot), time: integer(tip.block_time, 1) };
+  }
+
+  async mintHistory(txHash: string): Promise<MintHistory> {
+    return this.scriptHistory(txHash);
+  }
+
+  async scriptHistory(txHash: string): Promise<MintHistory> {
+    hash(txHash);
+    const request = { _tx_hashes: [txHash] };
+    const [details, raw, status] = await Promise.all([
+      this.read("tx_info", { ...request, _scripts: true }),
+      this.read("tx_cbor", request),
+      this.read("tx_status", request),
+    ]);
+    const [info, cbor, confirmation] = [details, raw, status].map(response => {
+      const [item, ...others] = rows(response.value);
+      check(item?.tx_hash === txHash && others.length === 0, "Missing or ambiguous script transaction history");
+      return item;
+    });
+    check(info && cbor && confirmation, "Incomplete mint history");
+    const block = hash(info.block_hash);
+    const height = integer(info.block_height, 1);
+    const slot = integer(info.absolute_slot);
+    check(cbor.block_hash === block && cbor.block_height === height && cbor.absolute_slot === slot, "Conflicting mint inclusion");
+    const [script, ...others] = rows(info.plutus_contracts);
+    check(script && others.length === 0 && typeof script.valid_contract === "boolean", "Missing or ambiguous mint outcome");
+    return { hash: txHash, block, height, slot, depth: integer(confirmation.num_confirmations),
+      cbor: dataBytes(cbor.cbor), validContract: script.valid_contract, policy: hash(script.script_hash, 28) };
+  }
+
+  async assetOutputs(policy: string, name: string): Promise<AssetOutput[]> {
+    hash(policy, 28);
+    hash(name);
+    const { value } = await this.read("asset_utxos?limit=2", { _asset_list: [[policy, name]], _extended: true });
+    return rows(value).map(row => {
+      check(typeof row.is_spent === "boolean" && Array.isArray(row.asset_list) && Object.hasOwn(row, "reference_script"),
+        "Incomplete singleton asset evidence");
+      return {
+        ref: parseRef(`${row.tx_hash}#${integer(row.tx_index)}`), address: text(row.address), lovelace: decimal(row.value),
+        height: integer(row.block_height, 1), spent: row.is_spent, assets: row.asset_list,
+        hasDatum: true, hasReferenceScript: row.reference_script !== null,
+        inlineDatum: dataBytes(object(row.inline_datum).bytes), datumHash: hash(row.datum_hash),
+      };
+    });
+  }
+
   async datum(datumHash: string): Promise<string> {
     hash(datumHash);
     const { value } = await this.read("datum_info", { _datum_hashes: [datumHash] });
@@ -175,6 +235,10 @@ export class PreprodProvider {
   }
 
   async evaluateUnsignedBootstrap(cbor: string): Promise<Execution> {
+    return this.evaluateUnsignedPilot(cbor, "mint", 0);
+  }
+
+  async evaluateUnsignedPilot(cbor: string, purpose: "mint" | "spend", index: number): Promise<Execution> {
     check(cbor.length > 0 && cbor.length % 2 === 0 && cbor.length <= 128 * 1024, "Oversized evaluation request");
     hex(cbor, cbor.length / 2);
     const tx = deserializeTx(cbor);
@@ -190,7 +254,7 @@ export class PreprodProvider {
     check(result.length === 1, "Expected exactly one evaluated mint redeemer");
     const validator = object(result[0]?.validator);
     const budget = object(result[0]?.budget);
-    check(validator.purpose === "mint" && validator.index === 0, "Unexpected node evaluation redeemer");
+    check(validator.purpose === purpose && validator.index === index, "Unexpected node evaluation redeemer");
     return { mem: integer(budget.memory, 1), steps: integer(budget.cpu, 1) };
   }
 }

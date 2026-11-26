@@ -4,7 +4,8 @@ import { pathToFileURL } from "node:url";
 import { blake2b, HexBlob } from "@meshsdk/core-cst";
 import { hex, parseWire, sha256 } from "../encoding.js";
 import {
-  applyBootstrapScripts, buildUnsignedBootstrap, enrollmentDigest, validateFundingInputs, type BootstrapParameters,
+  applyBootstrapScripts, buildUnsignedBootstrap, enrollmentDigest, OWNER_REVIEW_VALIDITY_SLOTS,
+  validateFundingInputs, type BootstrapParameters,
   type BootstrapScripts,
 } from "./bootstrap.js";
 import { parseRef, PreprodProvider, type TxRef } from "./preprod.js";
@@ -76,8 +77,10 @@ async function run(args: string[]) {
     return;
   }
   const preparing = mode === "prepare";
+  const extendedReview = preparing && values.length === 3 && values[2] === "--one-hour-review";
   check((mode === "enrollment" && values.length === 1) ||
-    (preparing && values.length === 2), "Use enrollment <approved-config> or prepare <approved-config> <new-output-file>");
+    (preparing && (values.length === 2 || extendedReview)),
+  "Use enrollment <approved-config> or prepare <approved-config> <new-output-file> [--one-hour-review]");
   check(!preparing || values[1]!.endsWith(".bootstrap-review.json"), "Use a .bootstrap-review.json destination");
   const { seed, collateral, settings } = readApprovedConfig(values[0]!, preparing);
   check(!sameRef(seed, collateral), "Use distinct approved funding and collateral outputs");
@@ -95,7 +98,8 @@ async function run(args: string[]) {
     }, null, 2));
     return;
   }
-  const artifact = await buildUnsignedBootstrap({ chain, blueprint, seed: funds, collateral: security, settings });
+  const artifact = await buildUnsignedBootstrap({ chain, blueprint, seed: funds, collateral: security, settings,
+    ...(extendedReview ? { validitySlots: OWNER_REVIEW_VALIDITY_SLOTS } : {}) });
   const nodeExecution = await provider.evaluateUnsignedBootstrap(artifact.cbor);
   check(nodeExecution.mem <= artifact.budget.mem && nodeExecution.steps <= artifact.budget.steps,
     "Live execution exceeds allocated units");
@@ -105,7 +109,7 @@ async function run(args: string[]) {
   check(fundsAgain.address === funds.address && fundsAgain.lovelace === funds.lovelace &&
     securityAgain.address === security.address && securityAgain.lovelace === security.lovelace &&
     Math.max(fundsAgain.height, securityAgain.height) <= fresh.tip.height - 3 &&
-    fresh.tip.slot >= chain.tip.slot && fresh.tip.slot < chain.tip.slot + 600 &&
+    fresh.tip.slot >= artifact.validity.startSlot && fresh.tip.slot < artifact.validity.expirySlotExclusive &&
     fresh.parametersSha256 === chain.parametersSha256, "Preprod inputs, validity or protocol parameters changed");
   check(sha256(Buffer.from(artifact.cbor, "hex")).toString("hex") === artifact.unsignedCborSha256, "CBOR changed");
   writeFileSync(values[1]!, JSON.stringify({

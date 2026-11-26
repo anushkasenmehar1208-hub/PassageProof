@@ -188,6 +188,20 @@ Normalize Aiken's script byte string once for ledger hashing and use the double-
 
 For the dedicated Preprod environment, generate three distinct synthetic Ed25519 roles with CryptoKit and keep their private material in the local login Keychain. Use separate enterprise payment addresses for faucet funding and keep the document key separate. Derive and validate the public profile before funding. Discover only outputs for the two profile addresses, then resolve and verify candidates by explicit reference. The deployment ID stays stable across funding retries. The enrollment proof and scripts depend on the selected seed. Wallet setup and discovery do not change the protocol or authorize transaction signing.
 
+On 18 November 2026, the owner requested more review time after two unsigned candidates expired. Keep the 600-slot default and allow an explicit 3,600-slot Preprod review window for unsigned bootstrap preparation. The selected interval is checked against the serialized body and the post-evaluation tip. A longer validity interval gives the owner more review time while the live inputs and protocol parameters still require rechecking before any approved signing or submission.
+
+The same bounded opt-in applies to the refreshed unsigned first issuance at the owner's request. The review window is an option on transaction construction, outside the document header. Reuse the detached proof only after reconstructing the exact signed header and verifying it against the current registered issuer key. Confirm the new body hash, fresh funding and registry references, fees, and evaluation before payment signing review.
+
+### ADR-023 — Pin the first-issuance CLI to the immutable Preprod pilot
+
+Use the reviewed bootstrap trust root and first-issuance anchor from code and derive all script identities from the pinned blueprint. Validate both historical mint transactions and current singleton states through Koios. Resolve the issuer document key from the authenticated registry and the signed message from the current datum and historical redeemer. Aiken replays both mints as a second implementation of the on-chain checks. The CLI uses the preserved encrypted local opening and returns unknown for missing, stale or inconsistent evidence or an unsupported successor. Hosted-provider trust, known transaction anchors and the local synthetic vault are explicit boundaries of this demo. Portable bundles and successor traversal remain later P2 work.
+
+### ADR-024 — Review the revision header before building a live spend
+
+Freeze the synthetic revision-2 PDF and random opening in the local vault, derive the v1 header from the authenticated revision-1 state, and reproduce the bytes and commitment with Python. The owner approves the detached header digest first. Quote the transaction at network execution limits before that approval and defer any exact body and main evaluation until the reviewed issuer-document proof exists. Reuse the existing pilot validator and mint identity. Derive the spend redeemer index from ledger input order, including output-index order for inputs that share a transaction ID. Three evaluators must agree on the actual unsigned body before payment review.
+
+The verifier walks spent predecessors from the current singleton to the pinned first mint, under the immutable registry. Bound this walk to 256 distinct successor transactions. A historical signature and PDF can remain valid while the current-state result is superseded. New deployments and key-rotation history remain Phase 3.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

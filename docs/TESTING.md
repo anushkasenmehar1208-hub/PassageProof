@@ -188,6 +188,14 @@ aiken tx simulate --zero-time 1655769600000 --zero-slot 86400 --slot-length 1000
 
 The synthetic references have no funded Preprod outputs. Local simulation cannot satisfy the live unsigned bootstrap acceptance gate. Live acceptance additionally requires independently checked approved inputs, a fresh node evaluation of the exact candidate, and a separate owner approval for any later signing or submission.
 
+### P2 first-issuance verifier checks
+
+The first-issuance tests replay the public Koios bootstrap and issuance envelopes and their singleton outputs through a mocked read-only transport. The captured fixture contains public chain evidence only. Use the original vault inputs in the live [first-issuance verification demo](BLOCKCHAIN.md#first-issuance-verification-demo) for a full `VALID`, and run the same command with a modified local copy for `INVALID`. A stale, incomplete, ambiguous or conflicting chain view must yield `UNKNOWN`. Run the separate Aiken replay on actual historical inputs to check enrollment and issuer-signature verification within the respective mint validators. Offline regression establishes verifier behavior under the supplied observations.
+
+### P2 revision-2 preparation checks
+
+Run the Node suite with `PASSAGEPROOF_REPLAY_AIKEN` set to the pinned Aiken executable to replay the synthetic spend in Scalus and Aiken. The revision tests reuse the checked-in public signatures and cover preserved deposit and NFT, spend-pointer ordering for inputs from the same transaction, wrong signature/key/registry/NFT, skipped or repeated revision, wrong predecessor, unchanged commitment, unauthorized signer, spent state, malformed datum and invalid validity interval. The synthetic CBOR establishes local behavior. [Revision-2 preparation](BLOCKCHAIN.md#revision-2-preparation-and-review) describes the live post-proof evaluation and confirmation checks.
+
 ## Real Cardano vertical-slice recipe
 
 1. Pin toolchain/source artifacts, testnet provider/network and wallet; fund with faucet tADA and confirm matching network state.

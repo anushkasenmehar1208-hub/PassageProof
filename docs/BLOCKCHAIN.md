@@ -269,7 +269,21 @@ node dist/src/cardano/preprod-cli.js prepare ./run.preprod-config.json ./run.boo
 
 The enrollment command checks both outputs and derives the public digest. The two commands use different config stages. Provide the detached proof from the separately held document key before the second command. The prepare command requires agreement between Aiken/Python and Mesh artifact application. It checks the pinned script witness bytes, signer set, datum, mint, fee, minimum ADA, execution budget, collateral return and bounded validity. Local Scalus and live Ogmios evaluation must succeed. The command rereads both inputs and parameters before writing a new 0600 review file. The transaction has no payment-key witnesses. Any transaction signing or submission requires explicit owner approval.
 
+The default Preprod validity window is 600 slots. Append `--one-hour-review` to `prepare` when the owner needs more time for review. This opts into 3,600 slots and records the exact bounds of the evaluated body. Recheck the inputs, parameters and remaining validity before any later authorized signing or submission.
+
 The checked public history outputs under `evidence/p2.2/` demonstrate provider capabilities. They are third-party outputs and may not serve as PassageProof funding. Use a new allowed configuration and fresh ledger parameters for each actual review. If the provider is unavailable or the inputs cannot be resolved, resolve that condition before producing a live artifact.
+
+### P2 pilot first issuance preparation
+
+After bootstrap confirmation, authenticate the registry against the independently pinned deployment, confirmed transaction body and NFT. The immutable pilot accepts its checked bootstrap output `#0` as a read-only reference. Verify the current unspent asset lookup, confirmed inclusion, exact inline datum bytes and Active epoch-0/revision-0 status. The builder's root includes the inline datum hash derived from that verified transaction. Never derive it from the candidate reference alone.
+
+The local `prepareIssueHeader` function in `packages/protocol/src/cardano/issue.ts` derives the document state address and seed-specific Plutus V3 policy/name, validates distinct confirmed funding inputs and prepares the revision-1 header bytes and digests. The first pilot uses issuer change as the mint seed and the dedicated governance UTxO as collateral. The issuer payment key is required by the script. The governance payment key is also required by this builder because its UTxO supplies collateral. The governance role does not sign the document header.
+
+Review the synthetic PDF commitment and exact 32-byte header digest before authorizing a detached issuer-document Ed25519 signature. The `buildUnsignedIssue` function requires that valid signature before it can return transaction CBOR. The resulting transaction carries the signature in the mint redeemer and has no payment witnesses. Refresh all references and protocol parameters for construction, evaluate with the compiled validator and current Preprod node, and review the fee, collateral and complete body before requesting payment signatures. Approve submission separately. If the seed changes, rederive the policy, asset name and header and obtain a new document signature.
+
+The issue builder defaults to 600 slots and accepts an explicit `validitySlots: 3600` for owner review. It rejects other windows. Refreshing slots changes the transaction body hash. The detached document signature can be reused when independently reconstructed header bytes and the registered key exactly match the approved header and key. Verify and review the fresh body before any separately approved payment signing.
+
+Keep submitted CBOR distinct from provider reconstructions. The Koios response for this bootstrap omits CBOR tag 258 from the Plutus V3 script set. The audit permits only that observed encoding difference while requiring byte-identical body, payment witnesses, redeemer, script payload and validity flag, plus independent verification of both signatures. A local canonical v1 manifest candidate binds the confirmed registry and includes the planned document policy. Its document instance has no issue receipt yet. It is not a published or independently provisioned release trust root.
 
 ## 8. Independent bundle and verifier
 
@@ -287,6 +301,35 @@ Verification order:
 A revocation output retains the last header digest but is not a newly signed revision. Resolve the issue/revise transaction that originally introduced that header for its signature and historical registry reference; use the later revocation transaction only for current withdrawal status. Do not verify an old signature against a new key merely because revocation referenced a newer registry.
 
 P2 must confirm the chosen provider exposes historical transaction inputs/reference inputs, outputs/datums, and asset state needed for this. If not, choose a documented provider/node route before claiming independence. The web API's own `verified` field is not evidence. CLI results must agree with local/browser verification vectors and a fresh chain query.
+
+### First-issuance verification demo
+
+Run from the repository root with the pinned Node version. This command verifies the existing synthetic revision-1 document and uses its existing encrypted opening and local AES storage key in the PassageProof vault. It can run without the issuing wallet, the PassageProof backend, or any signing keys.
+
+```sh
+npm run build
+node dist/src/cardano/verify-first-issue-cli.js
+```
+
+The CLI accepts `--revision 1|2` (default 1) and `--pdf LOCAL_FILE` for checking another copy against the selected revision. It returns a JSON result with exit code 0 for `VALID`, 1 for `INVALID` and 2 for `UNKNOWN`. Evidence includes the provider tip, confirmed transaction references and depths, NFT identities, registry epoch, public commitment and header digest. It describes authorization under the demo registry. Hosted Koios observations establish inclusion and current UTxO state for this demo and remain a trust dependency.
+
+The verifier pins the deployment and the bootstrap and issuance anchors in code. It reapplies the pinned blueprint, authenticates issuer key possession and both mints, and starts from the current document singleton. It follows the spend redeemer's ordered input back to the pinned issuance, checks each spent predecessor and its deposit, and verifies the reconstructed header, document signature and immutable registry reference for every link. The walk rejects cycles and stops at 256 successor transactions. Before opening either local file it rereads the tip and both live singleton lookups. A superseded PDF can return `VALID` with `revisionStatus: "superseded"` and a distinct current reference. Missing, stale, contradictory, shallow or unsupported history yields `UNKNOWN`. Failed protocol or signature checks yield `INVALID`. This CLI uses the local synthetic vault. The general portable-bundle format and lifecycle transitions are outside this fixed demo.
+
+Independently replay both public mint scripts with the pinned Aiken executable. This command fetches historical inputs from Preprod and does not use the private PDF or opening.
+
+```sh
+node tools/cardano/verify_first_issue_aiken.mjs /path/to/pinned/aiken
+```
+
+### Revision-2 preparation and review
+
+Run `node dist/src/cardano/revise-cli.js prepare` from the repository root. The command verifies the current revision-1 PDF and active registry, reads the live revision state, issuer fee input and governance collateral, and prepares the deterministic synthetic revision-2 PDF in the protected vault. It generates a fresh opening and an AES-GCM storage key on first preparation. Subsequent preparations reopen the same artifact, reproduce the original SHA-256 header with Python, and save a new owner-only review when the tip changes. The PDF and opening remain local.
+
+The preparation report gives the detached signing digest and a size and fee quote using the network's maximum execution budget. It contains no transaction body hash or expiry. A detached issuer-document signature over that exact raw digest requires separate authorization. The header binds revision 2, the unchanged asset and epoch, the new commitment, and the original header digest. The transaction interval is set when the unsigned body is built.
+
+After receiving a valid detached proof, run `node dist/src/cardano/revise-cli.js build LOCAL_PROOF_JSON /path/to/pinned/aiken`. The owner-only proof contains exactly `digest`, `publicKey` and `signature`, all lowercase hex. The command constructs a one-hour unsigned body that spends the document and issuer fee input, references the registry, preserves the one NFT and the deposit, and returns change and conditional collateral. It checks the exact output layout, redeemer pointer, collateral, protocol limits and privacy, then requires Scalus, Aiken and live Ogmios agreement and a fresh input/parameter recheck. It saves an exclusive owner review with the exact body hash, fee, projected signed CBOR size and expiry. Payment signing and broadcast require separate approvals.
+
+After a confirmed revision, run the verifier with `--revision 2` for the current PDF and with `--revision 1` for its historical predecessor. Until a confirmed successor exists, the revision-2 command returns `UNKNOWN`.
 
 ## 9. Optional Midnight feature: private agreed-fee bound
 

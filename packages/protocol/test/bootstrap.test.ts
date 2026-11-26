@@ -87,7 +87,20 @@ test("synthetic unsigned CBOR executes compiled Plutus V3 locally and reproduces
   }
 });
 
+test("one-hour owner review extends the exact unsigned validity interval", async () => {
+  const input = request();
+  const result = await buildUnsignedBootstrap({ ...input, validitySlots: 3600 });
+  const tx = deserializeTx(result.cbor);
+  assert.equal(tx.body().validityStartInterval(), input.chain.tip.slot);
+  assert.equal(tx.body().ttl(), input.chain.tip.slot + 3600);
+  assert.deepEqual(result.validity, {
+    startSlot: input.chain.tip.slot, expirySlotExclusive: input.chain.tip.slot + 3600,
+  });
+  assert.equal(tx.witnessSet().vkeys(), undefined);
+});
+
 const malformed: [string, (r: BootstrapRequest) => void, RegExp][] = [
+  ["unbounded review window", r => { r.validitySlots = 3601; }, /validity window/],
   ["spent seed", r => { r.seed = { ...r.seed, spent: true }; }, /spent/],
   ["too shallow", r => { r.seed = { ...r.seed, height: 999 }; }, /depth/],
   ["reused collateral", r => { r.collateral = r.seed; }, /distinct/],
