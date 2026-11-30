@@ -1,0 +1,83 @@
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+// All ledger fields are public. Currency identifiers: 1 USD, 2 LKR, 3 EUR,
+// 4 GBP, 5 AED, 6 SAR, 7 QAR. All supported units have two decimal places.
+export struct FeeRecord {
+  cardanoLink: Bytes<32>,
+  currency: Uint<8>,
+  cap: Uint<64>,
+  feeCommitment: Bytes<32>,
+  active: Boolean
+}
+struct FeeOpening {
+  recordId: Bytes<32>,
+  currency: Uint<8>,
+  amount: Uint<64>
+}
+struct IssuerSecret {
+  domain: Bytes<32>,
+  secret: Bytes<32>
+}
+export sealed ledger issuerHash: Bytes<32>;
+export ledger records: Map<Bytes<32>, FeeRecord>;
+export ledger consumedChallenges: Map<Bytes<32>, Bytes<32>>;
+
+witness adminSecret(): Bytes<32>;
+witness feeAmount(): Uint<64>;
+witness feeOpening(): Bytes<32>;
+
+constructor(authority: Bytes<32>) {
+  assert(authority != default<Bytes<32>>, "Missing authority");
+  issuerHash = disclose(authority);
+}
+
+circuit authorized(): [] {
+  const secret = adminSecret();
+  assert(secret != default<Bytes<32>>, "Missing issuer secret");
+  assert(persistentHash<IssuerSecret>(IssuerSecret{domain: pad(32, "PassageProof:fee-admin:v1"), secret: secret}) == issuerHash, "Issuer authorization failed");
+}
+
+export circuit register(recordId: Bytes<32>, cardanoLink: Bytes<32>, currency: Uint<8>, cap: Uint<64>): [] {
+  authorized();
+  const id = disclose(recordId);
+  const link = disclose(cardanoLink);
+  const code = disclose(currency);
+  const agreed = disclose(cap);
+  assert(id != default<Bytes<32>> && link != default<Bytes<32>>, "Invalid record/link");
+  assert(code >= 1 && code <= 7, "Unsupported currency");
+  assert(agreed <= 1000000000000, "Cap out of bounds");
+  assert(!records.member(id), "Record already registered");
+  const amount = feeAmount();
+  const opening = feeOpening();
+  assert(amount <= 1000000000000, "Fee out of bounds");
+  assert(opening != default<Bytes<32>>, "Missing opening");
+  const commitment = persistentCommit<FeeOpening>(FeeOpening{recordId: id, currency: code, amount: amount}, opening);
+  records.insert(id, FeeRecord{cardanoLink: link, currency: code, cap: agreed, feeCommitment: commitment, active: true});
+}
+
+export circuit proveWithinAgreedCap(recordId: Bytes<32>, challenge: Bytes<32>): [] {
+  const id = disclose(recordId);
+  const nonce = disclose(challenge);
+  assert(nonce != default<Bytes<32>>, "Missing challenge");
+  assert(records.member(id), "Unknown record");
+  assert(!consumedChallenges.member(nonce), "Challenge already consumed");
+  const r = records.lookup(id);
+  assert(r.active, "Record revoked");
+  const amount = feeAmount();
+  const opening = feeOpening();
+  assert(amount <= 1000000000000, "Fee out of bounds");
+  assert(opening != default<Bytes<32>>, "Missing opening");
+  assert(persistentCommit<FeeOpening>(FeeOpening{recordId: id, currency: r.currency, amount: amount}, opening) == r.feeCommitment, "Opening mismatch");
+  assert(amount <= r.cap, "Fee exceeds agreed cap");
+  consumedChallenges.insert(nonce, id);
+}
+
+export circuit revoke(recordId: Bytes<32>): [] {
+  authorized();
+  const id = disclose(recordId);
+  assert(records.member(id), "Unknown record");
+  const r = records.lookup(id);
+  assert(r.active, "Record revoked");
+  records.insert(id, FeeRecord{cardanoLink: r.cardanoLink, currency: r.currency, cap: r.cap, feeCommitment: r.feeCommitment, active: false});
+}

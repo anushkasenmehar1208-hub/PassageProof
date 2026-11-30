@@ -1,0 +1,67 @@
+{
+  "scope": "COMPILED_ARTIFACTS_AND_LOCAL_RUNTIME_ONLY_NO_PROOF_TRANSACTION",
+  "networkTarget": "preprod",
+  "compiler": "0.36.1 (7fa3a117c 2026-11-11)",
+  "language": "0.28.0",
+  "runtime": "0.21.0",
+  "onchainRuntime": "4.0.2",
+  "compilerArchiveSha256": "96ee68a59d9e8b093f05c97479a4cf08c79760015dcc26ecc797ec0160ca27f9",
+  "sourceSha256": "c6f5f07771a5e6a5546576139acefb2af348c5cd3c3bfeff410835d9f7b86612",
+  "compiledArtifacts": {
+    "keys/proveWithinAgreedCap.prover": {
+      "sha256": "ab9c7dc269d3ecd535dd5d9773405fbd058f2ff4d671b3f4469b81e1f719d117",
+      "bytes": 11278152
+    },
+    "keys/proveWithinAgreedCap.verifier": {
+      "sha256": "28a91423edffa6bd1e382cae982950f459a6c7e1950d6678dd47cea68dbfe0b3",
+      "bytes": 2121
+    },
+    "keys/register.prover": {
+      "sha256": "8d7c61390d34a4bfa929206b82e96adf72959dc57b43fa01c1f05da9a64977ef",
+      "bytes": 11278508
+    },
+    "keys/register.verifier": {
+      "sha256": "07a05eddee6bc822b815b93c57270bba7ec1144e53d10b06dcd6841c0341e5e5",
+      "bytes": 2121
+    },
+    "keys/revoke.prover": {
+      "sha256": "dbd148076444072dabec868871d4061560bf57e26198adc5d1fc2de3c8dedfcf",
+      "bytes": 11277766
+    },
+    "keys/revoke.verifier": {
+      "sha256": "e7c1f5b3c0523c83a07d1a17d41272289cacb794e67d5fc1da7359bb0878cb41",
+      "bytes": 2121
+    },
+    "zkir/proveWithinAgreedCap.bzkir": {
+      "sha256": "0cb0d9c2c411f221173cdb55211b4e2c7802b22e2e050e99986eb2991cb492f0",
+      "bytes": 1592
+    },
+    "zkir/proveWithinAgreedCap.zkir": {
+      "sha256": "5a46e377dc79fdc21553e20bed227711ec4235926a1ce0508653ec2518566968",
+      "bytes": 5850
+    },
+    "zkir/register.bzkir": {
+      "sha256": "95608f1e95796bbe733a9eb51bf37f6650fdeaef2f3bbca51549f46cc029c558",
+      "bytes": 1948
+    },
+    "zkir/register.zkir": {
+      "sha256": "0bb6f42d0b1d8c6be474784e1c11df07e7cece14961966ae6bd52475e77cdfe3",
+      "bytes": 6831
+    },
+    "zkir/revoke.bzkir": {
+      "sha256": "88cd9d9ba548f4c4e4d35be83ca64afe40c0f9ea1bb35e3755175240a802af73",
+      "bytes": 1206
+    },
+    "zkir/revoke.zkir": {
+      "sha256": "929ba638b9e5349c854dbf784205d3f5b0e5b02dfee9edb9e5eeeeb5fbebd110",
+      "bytes": 4331
+    }
+  },
+  "runtimeTests": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "actualProofGenerated": false,
+  "networkTransactionAccepted": false
+}

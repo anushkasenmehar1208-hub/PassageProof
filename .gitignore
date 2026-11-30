@@ -34,3 +34,5 @@ __pycache__/
 # Static viewer build output
 /apps/viewer/.next/
 /apps/viewer/out/
+
+/contracts/midnight/generated/
