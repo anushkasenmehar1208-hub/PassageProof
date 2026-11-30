@@ -113,3 +113,6 @@ Live replacement-script deployment, key rotation, suspension/compromise and both
 
 
 Phase 3 envelope schema 2 additionally authenticates the key identifier, creation timestamp and fixed seven-day expiry using AES-GCM associated data. A maliciously extended expiry and case directory aliases are rejected by regression tests. The earlier experimental schema-1 local case format is unsupported by this candidate; no migration or recovery of old experimental cases is claimed. The Phase 2 synthetic vault uses its separate existing format and is unchanged.
+
+
+Payment witness assembly must retain the original body and all non-payment CBOR witness fields byte-for-byte, not merely match decoded values. The Phase 3 bootstrap's first submission returned HTTP 400 after SDK witness re-encoding changed the original redeemer-map and script-set tagging. Exact provider cause is unconfirmed. The tested raw attachment helper rejects incorrect signatures, repeated/unexpected signers, and already signed input. A corrected envelope with the same body still requires distinct exact-envelope broadcast approval and one-attempt guard; a failed or ambiguous attempt is never automatically retried.

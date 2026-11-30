@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
-import { createPrivateKey } from "node:crypto";
+import { createPrivateKey, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CredentialType, Ed25519KeyHashHex, EnterpriseAddress, deserializeTx } from "@meshsdk/core-cst";
+import { CredentialType, Ed25519KeyHashHex, EnterpriseAddress, deserializeTx, blake2b, HexBlob } from "@meshsdk/core-cst";
 import { applyLifecycleBootstrap, applyLifecycleDocument, buildUnsignedLifecycleBootstrap } from "../src/cardano/lifecycle-bootstrap.js";
 import { enrollmentDigest, buildUnsignedRegistrySpend, buildUnsignedMint, buildUnsignedRevisionSpend, type BootstrapRequest } from "../src/cardano/bootstrap.js";
 import { parseProtocolParameters, type ChainOutput } from "../src/cardano/preprod.js";
@@ -12,7 +12,8 @@ import { buildSyntheticFixture } from "../src/cardano/phase3-demo.js";
 import { computeEnrollmentDigest, computeHeaderDigest } from "../src/cardano/lifecycle.js";
 import { prepareSuccessor } from "../src/cardano/revision-state.js";
 import { sha256 } from "../src/encoding.js";
-import { signDigest } from "../src/signature.js";
+import { attachReviewedPaymentWitnesses, rawTransactionParts } from "../src/cardano/payment-witnesses.js";
+import { signDigest, rawPublicKey } from "../src/signature.js";
 
 const bp = readFileSync("evidence/p3.1/plutus-templates.json");
 const evidence = JSON.parse(readFileSync("evidence/p3.1/lifecycle-artifacts.json", "utf8"));
@@ -157,4 +158,26 @@ test("P3 compiled lifecycle scripts execute full synthetic unsigned issue, revis
   await withdrawal("issuerWithdrawal",initial,issuer,revisedDatum,revised.datum,BigInt(rev.stateLovelace));
   await withdrawal("governanceWithdrawalWhileSuspended",suspended,governance,issued,issueDatum,docOut.lovelace);
   console.log(JSON.stringify({scope:"SYNTHETIC_LOCAL_NOT_DEPLOYED",lifecycleExecution:results}));
+});
+
+test("payment witness assembly preserves exact tagged script and redeemer CBOR; rejects altered signatures", async () => {
+  const gov = generateKeyPairSync("ed25519"), issuer = generateKeyPairSync("ed25519");
+  const pub = [gov, issuer].map(k => rawPublicKey(k.publicKey).toString("hex"));
+  const hashes = pub.map(k => blake2b.hash(HexBlob(k), 28));
+  const req = request();
+  const next = {...settings, governancePaymentKeyHash: hashes[0]!, issuerPaymentKeyHash: hashes[1]!};
+  const scripts = applyLifecycleBootstrap(bp, seed, deployment, next.governancePaymentKeyHash);
+  const candidate = await buildUnsignedLifecycleBootstrap({...req, settings: {...next, enrollmentProof: signDigest(enrollmentDigest(scripts,next),key).toString("hex")}, seed:output(seed,25000000n,next.issuerPaymentKeyHash),collateral:output(collateral,10000000n,next.governancePaymentKeyHash)});
+  const ws = [gov,issuer].map((k,i)=>({publicKey:pub[i]!,signature:signDigest(Buffer.from(candidate.bodyHash,"hex"),k.privateKey).toString("hex")}));
+  const signed=attachReviewedPaymentWitnesses(candidate.cbor,candidate.bodyHash,ws);
+  const before=rawTransactionParts(candidate.cbor),after=rawTransactionParts(signed);
+  assert.equal(after.body,before.body);
+  assert(after.fields.get(0)?.startsWith("d90102"));
+  after.fields.delete(0);assert.deepEqual(after.fields,before.fields);
+  assert(signed.length/2<=candidate.estimatedSignedBytes);
+  assert.throws(()=>attachReviewedPaymentWitnesses(candidate.cbor,candidate.bodyHash,[{...ws[0]!,signature:"00".repeat(64)},ws[1]!]));
+  assert.throws(()=>attachReviewedPaymentWitnesses(candidate.cbor,candidate.bodyHash,[ws[0]!,ws[0]!]));
+  assert.throws(()=>attachReviewedPaymentWitnesses(signed,candidate.bodyHash,ws));
+  assert(before.fields.get(5)?.startsWith("a1"));
+  assert(before.fields.get(7)?.startsWith("d90102"));
 });
