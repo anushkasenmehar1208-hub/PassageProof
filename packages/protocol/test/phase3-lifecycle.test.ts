@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, sign } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -16,7 +16,7 @@ import {
 import { buildSyntheticFixture, type DemoScenario, runPhase3Demo } from "../src/cardano/phase3-demo.js";
 import { commitment, header, hex, sha256 } from "../src/encoding.js";
 import { createVerificationBundle, exportVerificationBundleFile, importAndVerifyBundleFile, verifyPortableBundle } from "../src/storage/bundle.js";
-import { fileKeyProvider, LocalCaseVault, RETENTION_MS } from "../src/storage/local-vault.js";
+import { fileKeyProvider, LocalCaseVault, RETENTION_MS, readOwnerFile, writeOwnerFile, ensureOwnerDir } from "../src/storage/local-vault.js";
 
 const DEPLOYMENT = "11".repeat(32);
 const GOV_HASH = "41".repeat(28);
@@ -473,4 +473,28 @@ test("vault authenticates retention dates and rejects case-directory symlinks", 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("atomic owner writes reject symlink, hard-link and unsafe permission targets", () => {
+  const root=mkdtempSync(join(tmpdir(),"pp-atomic-"));
+  try {
+    const file=join(root,"private");
+    writeOwnerFile(file,"first");
+    writeOwnerFile(file,"second");
+    assert.equal(readOwnerFile(file,100).toString(),"second");
+    const alias=join(root,"hard-link");
+    linkSync(file,alias);
+    assert.throws(()=>readOwnerFile(file,100),/owner-only/);
+    assert.throws(()=>writeOwnerFile(alias,"overwrite"),/unsafe/);
+    assert.equal(readFileSync(file,"utf8"),"second");
+    rmSync(alias);
+    const dangling=join(root,"dangling");
+    symlinkSync(join(root,"absent"),dangling);
+    assert.throws(()=>writeOwnerFile(dangling,"overwrite"),/symlink/);
+    chmodSync(file,0o644);
+    assert.throws(()=>writeOwnerFile(file,"overwrite"),/unsafe/);
+    chmodSync(root,0o755);
+    assert.throws(()=>ensureOwnerDir(root),/0700/);
+    chmodSync(root,0o700);
+  } finally {rmSync(root,{recursive:true,force:true});}
 });

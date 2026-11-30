@@ -116,3 +116,6 @@ Phase 3 envelope schema 2 additionally authenticates the key identifier, creatio
 
 
 Payment witness assembly must retain the original body and all non-payment CBOR witness fields byte-for-byte, not merely match decoded values. The Phase 3 bootstrap's first submission returned HTTP 400 after SDK witness re-encoding changed the original redeemer-map and script-set tagging. Exact provider cause is unconfirmed. The tested raw attachment helper rejects incorrect signatures, repeated/unexpected signers, and already signed input. A corrected envelope with the same body still requires distinct exact-envelope broadcast approval and one-attempt guard; a failed or ambiguous attempt is never automatically retried.
+
+
+Local public intent journal records bounded public transaction identifiers, input references, expiry and checkpoints only; no PDF, private openings, payloads or signed transaction bytes. It requires caller-authenticated observations for actual live status. Three-block depth and freshness are necessary for confirmation; rollback demotes to unknown. Atomic owner-file writes use exclusive temporary files and reject multiply-linked or unsafe targets. A stale journal lock fails closed; deliberate operator recovery and authenticated live adapter integration remain required.

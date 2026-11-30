@@ -1,19 +1,21 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import {
-  chmodSync,
   closeSync,
   constants,
   existsSync,
   fstatSync,
+  fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
   readSync,
   rmSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { canonicalMetadata, commitment, decimal, hex } from "../encoding.js";
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -43,15 +45,16 @@ export function validateSafeId(id: string, label: string): string {
 }
 
 export function ensureOwnerDir(dir: string): void {
-  if (existsSync(dir)) {
-    const st = lstatSync(dir);
-    if (st.isSymbolicLink() || !st.isDirectory()) {
-      throw new Error("Vault directory must be a real directory, not a symlink");
-    }
-  } else {
+  try {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   }
-  chmodSync(dir, 0o700);
+  const st = lstatSync(dir);
+  if (st.isSymbolicLink() || !st.isDirectory() || st.uid !== process.getuid?.() ||
+      (st.mode & 0o777) !== 0o700) {
+    throw new Error("Vault directory must be a real owner-only (0700) directory, not a symlink");
+  }
 }
 
 export function readOwnerFile(file: string, maxBytes: number, requireMode600 = true): Buffer {
@@ -61,7 +64,7 @@ export function readOwnerFile(file: string, maxBytes: number, requireMode600 = t
     if (!st.isFile() || st.size <= 0 || st.size > maxBytes) {
       throw new Error("Unsupported local file size or type");
     }
-    if (requireMode600 && ((st.mode & 0o777) !== 0o600 || st.uid !== process.getuid?.())) {
+    if (requireMode600 && ((st.mode & 0o777) !== 0o600 || st.uid !== process.getuid?.() || st.nlink !== 1)) {
       throw new Error("Local file must be owner-only (0600)");
     }
     const buf = Buffer.alloc(st.size);
@@ -82,12 +85,26 @@ export function readOwnerFile(file: string, maxBytes: number, requireMode600 = t
 }
 
 export function writeOwnerFile(file: string, data: Buffer | string): void {
-  if (existsSync(file)) {
+  try {
     const st = lstatSync(file);
-    if (st.isSymbolicLink()) throw new Error("Refusing to overwrite symlink");
+    if (st.isSymbolicLink() || !st.isFile() || st.nlink !== 1 ||
+        st.uid !== process.getuid?.() || (st.mode & 0o777) !== 0o600) {
+      throw new Error("Refusing to overwrite unsafe file or symlink");
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  writeFileSync(file, data, { mode: 0o600 });
-  chmodSync(file, 0o600);
+  const tmp = join(dirname(file), ".pp-write-" + randomBytes(16).toString("hex") + ".tmp");
+  const fd = openSync(tmp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+  let moved = false;
+  try {
+    try { writeFileSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(tmp, file); moved = true;
+    const parent = openSync(dirname(file), constants.O_RDONLY | constants.O_DIRECTORY);
+    try { fsyncSync(parent); } finally { closeSync(parent); }
+  } finally {
+    if (!moved) unlinkSync(tmp);
+  }
 }
 
 export function fileKeyProvider(keyPath: string, keyId: string): KeyProvider {
