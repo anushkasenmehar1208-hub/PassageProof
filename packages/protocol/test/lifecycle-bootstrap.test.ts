@@ -12,6 +12,7 @@ import { buildSyntheticFixture } from "../src/cardano/phase3-demo.js";
 import { computeEnrollmentDigest, computeHeaderDigest } from "../src/cardano/lifecycle.js";
 import { prepareSuccessor } from "../src/cardano/revision-state.js";
 import { sha256 } from "../src/encoding.js";
+import { authenticateRegistryHistory } from "../src/cardano/registry-history.js";
 import { attachReviewedPaymentWitnesses, rawTransactionParts } from "../src/cardano/payment-witnesses.js";
 import { signDigest, rawPublicKey } from "../src/signature.js";
 
@@ -180,4 +181,36 @@ test("payment witness assembly preserves exact tagged script and redeemer CBOR; 
   assert.throws(()=>attachReviewedPaymentWitnesses(signed,candidate.bodyHash,ws));
   assert(before.fields.get(5)?.startsWith("a1"));
   assert(before.fields.get(7)?.startsWith("d90102"));
+});
+
+test("registry history authenticates signed bootstrap and suspension; fails closed on missing or changing evidence", async () => {
+  const gov=generateKeyPairSync("ed25519"),issuer=generateKeyPairSync("ed25519");
+  const pub=[gov,issuer].map(k=>rawPublicKey(k.publicKey).toString("hex"));
+  const hashes=pub.map(k=>blake2b.hash(HexBlob(k),28));
+  const req=request(), next={...settings,governancePaymentKeyHash:hashes[0]!,issuerPaymentKeyHash:hashes[1]!};
+  const scripts=applyLifecycleBootstrap(bp,seed,deployment,next.governancePaymentKeyHash);
+  const bootstrap=await buildUnsignedLifecycleBootstrap({...req,settings:{...next,enrollmentProof:signDigest(enrollmentDigest(scripts,next),key).toString("hex")},seed:output(seed,25000000n,next.issuerPaymentKeyHash),collateral:output(collateral,10000000n,next.governancePaymentKeyHash)});
+  const sign=(hash:string,keys:typeof gov[])=>keys.map(k=>({publicKey:rawPublicKey(k.publicKey).toString("hex"),signature:signDigest(Buffer.from(hash,"hex"),k.privateKey).toString("hex")}));
+  const bootSigned=attachReviewedPaymentWitnesses(bootstrap.cbor,bootstrap.bodyHash,sign(bootstrap.bodyHash,[gov,issuer]));
+  const bootDatum=decodeRegistryDatum(Buffer.from(bootstrap.datumCbor,"hex"));
+  const assets=[{policy_id:scripts.mint.hash,asset_name:scripts.assetName,quantity:"1"}];
+  const bootOut={ref:{txHash:bootstrap.bodyHash,outputIndex:0},address:scripts.registry.address,lovelace:BigInt(bootstrap.stateLovelace),height:1000,spent:true,assets,hasDatum:true,hasReferenceScript:false};
+  const nextDatum=encodeRegistryDatum({...bootDatum,registryRevision:1n,status:"suspended"}).toString("hex");
+  const suspended=await buildUnsignedRegistrySpend({input:{chain:req.chain,seed:output({txHash:"67".repeat(32),outputIndex:0},25000000n,next.governancePaymentKeyHash),collateral:output(collateral,10000000n,next.governancePaymentKeyHash)},state:scripts.registry,spend:{output:{...bootOut,spent:false,height:970},datum:bootstrap.datumCbor},datum:nextDatum,redeemer:encodeRedeemer("registry_state",{action:"suspend"}).toString("hex"),unit:scripts.mint.hash+scripts.assetName,minimum:BigInt(bootstrap.stateLovelace),requiredSigners:[next.governancePaymentKeyHash],validity:{startSlot:req.chain.tip.slot,expirySlotExclusive:req.chain.tip.slot+600}});
+  const suspendedSigned=attachReviewedPaymentWitnesses(suspended.cbor,suspended.bodyHash,sign(suspended.bodyHash,[gov]));
+  const slot=req.chain.tip.slot+10,tip={hash:"7a".repeat(32),height:1008,slot,time:1655683200+slot};
+  const root={deploymentId:deployment,governanceKeyHash:next.governancePaymentKeyHash,seed};
+  const current={...bootOut,ref:{txHash:suspended.bodyHash,outputIndex:0},height:1001,spent:false,lovelace:BigInt(suspended.stateLovelace),inlineDatum:nextDatum,datumHash:blake2b.hash(HexBlob(nextDatum),32)};
+  const history=new Map([[bootstrap.bodyHash,{hash:bootstrap.bodyHash,block:"7b".repeat(32),height:1000,slot:slot-8,depth:8,cbor:bootSigned,validContract:true,policy:scripts.mint.hash}],[suspended.bodyHash,{hash:suspended.bodyHash,block:"7c".repeat(32),height:1001,slot:slot-6,depth:7,cbor:suspendedSigned,validContract:true,policy:scripts.registry.hash}]]);
+  const reader={verificationTip:async()=>tip,assetOutputs:async()=>[current],scriptHistory:async(h:string)=>{const item=history.get(h);if(!item)throw Error("missing");return item;},utxo:async()=>bootOut};
+  const clock=()=>tip.time*1000;
+  const result=await authenticateRegistryHistory(reader,bp,root,clock);
+  assert.equal(result.result,"AUTHENTICATED",JSON.stringify(result.result==="AUTHENTICATED"?{}:result));
+  if(result.result==="AUTHENTICATED"){assert.equal(result.analysis.current.status,"suspended");assert.equal(result.lineage.length,2);}
+  assert.equal((await authenticateRegistryHistory({...reader,assetOutputs:async()=>[]},bp,root,clock)).result,"UNKNOWN");
+  assert.equal((await authenticateRegistryHistory({...reader,scriptHistory:async()=>{throw Error("missing");}},bp,root,clock)).result,"UNKNOWN");
+  assert.equal((await authenticateRegistryHistory({...reader,utxo:async()=>({...bootOut,lovelace:1n})},bp,root,clock)).result,"UNKNOWN");
+  let reads=0;
+  assert.equal((await authenticateRegistryHistory({...reader,verificationTip:async()=>({...tip,hash:++reads===1?tip.hash:"7d".repeat(32)})},bp,root,clock)).result,"UNKNOWN");
+  assert.equal((await authenticateRegistryHistory(reader,bp,root,()=>clock()+121000)).result,"UNKNOWN");
 });
