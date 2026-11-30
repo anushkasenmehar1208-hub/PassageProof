@@ -367,3 +367,6 @@ The TypeScript `verifyLifecycleDocument` consumes synthetic/externally assembled
 
 
 The Phase 3 registry history reader derives its trust root from independently configured deployment/seed/governance parameters and the pinned lifecycle blueprint. It authenticates payment witnesses, mint or predecessor references, expected script bytes and singleton state across bounded history, and requires a consistent fresh hosted-provider tip. Missing current NFT, stale evidence or an advancing/changing tip returns UNKNOWN. This reader is not a full node or document-history verifier; the actual new registry is not yet confirmed on Preprod.
+
+
+Phase 3 document history reader now links confirmed transaction bytes and actual payment witnesses to independently derived document NFT and registry history, checks referenced registry state at each action, walks bounded predecessor history, and checks current singleton and stable fresh tip. Signed synthetic fixture tests pass, but actual lifecycle deployment and document-history receipts are still pending. A local PDF match is only claimed when the PDF, metadata and opening are actually provided.

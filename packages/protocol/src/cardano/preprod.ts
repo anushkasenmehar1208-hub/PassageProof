@@ -182,6 +182,17 @@ export class PreprodProvider {
     return { hash: hash(tip.hash), height: integer(tip.block_height, 1), slot: integer(tip.abs_slot), time: integer(tip.block_time, 1) };
   }
 
+  // Read-only inclusion lookup; an empty successful response is distinct from provider failure.
+  async transactionPresent(txHash: string): Promise<boolean> {
+    hash(txHash);
+    const { value } = await this.read("tx_status", { _tx_hashes: [txHash] });
+    const result = rows(value);
+    if (result.length === 0) return false;
+    check(result.length === 1 && result[0]?.tx_hash === txHash, "Ambiguous transaction status");
+    integer(result[0]!.num_confirmations);
+    return true;
+  }
+
   async mintHistory(txHash: string): Promise<MintHistory> {
     return this.scriptHistory(txHash);
   }

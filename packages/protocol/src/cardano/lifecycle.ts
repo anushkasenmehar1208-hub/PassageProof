@@ -568,7 +568,7 @@ export function verifyLifecycleDocument(input: LifecycleInput): LifecycleResult 
       : ` Note: issuer registry is currently ${reg.current.status}.`;
   return {
     result: "VALID",
-    reason:
+    reason: !input.localDocument ? "Historical authorization verified; no local PDF or opening was supplied for content verification." + statusNote :
       revisionStatus === "superseded"
         ? `The local PDF matches a historically authorized, superseded revision.${statusNote}`
         : `The local PDF matches the current revision authorized by the PassageProof demo registry.${statusNote}`,

@@ -17,7 +17,7 @@ export type PublicIntent = {
 type Checkpoint = { blockHash: string; blockHeight: number };
 type RecordState = "prepared" | "attempted" | "unknown" | "pending" | "confirmed" | "conflict" | "expired";
 type Entry = PublicIntent & { state: RecordState; attempted: boolean; checkpoint: Checkpoint | null };
-type Observation = {
+export type Observation = {
   tip: { hash: string; height: number; slot: number; time: number };
   inclusion: Checkpoint | null;
   inputSpentByOther: boolean;

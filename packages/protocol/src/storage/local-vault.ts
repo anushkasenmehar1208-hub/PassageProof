@@ -22,10 +22,11 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
-export type KeyProvider = {
-  keyId: string;
-  getKey(): Buffer;
-};
+export type KeyProvider = { keyId: string } & (
+  | { getKey(): Buffer }
+  | { seal(aad: Buffer, nonce: Buffer, plaintext: Buffer): { ciphertext: Buffer; tag: Buffer };
+      open(aad: Buffer, nonce: Buffer, ciphertext: Buffer, tag: Buffer): Buffer }
+);
 
 export type AuditEntry = {
   actorId: string;
@@ -166,31 +167,23 @@ function sealObject(
   }
   const aad = JSON.stringify(["PassageProof-local-v2", keyProvider.keyId, caseId, objectId, objectType, nowMs, nowMs + RETENTION_MS]);
   const nonce = randomBytes(12);
-  const key = keyProvider.getKey();
-  try {
-    const cipher = createCipheriv("aes-256-gcm", key, nonce);
-    cipher.setAAD(Buffer.from(aad, "utf8"));
-    const c1 = cipher.update(plaintext);
-    const c2 = cipher.final();
-    const ct = Buffer.concat([c1, c2]);
-    const tag = cipher.getAuthTag();
-    return {
-      schema: "2",
-      algorithm: "AES-256-GCM",
-      keyId: keyProvider.keyId,
-      caseId,
-      objectId,
-      objectType,
-      aad,
-      nonce: nonce.toString("hex"),
-      tag: tag.toString("hex"),
-      ciphertext: ct.toString("hex"),
-      createdAtMs: nowMs,
-      expiresAtMs: nowMs + RETENTION_MS,
-    };
-  } finally {
-    key.fill(0);
+  const aadBytes = Buffer.from(aad, "utf8");
+  let ct: Buffer, tag: Buffer;
+  if ("seal" in keyProvider) {
+    ({ciphertext:ct,tag} = keyProvider.seal(aadBytes,nonce,plaintext));
+  } else {
+    const key = keyProvider.getKey();
+    try {
+      const cipher = createCipheriv("aes-256-gcm",key,nonce);
+      cipher.setAAD(aadBytes);
+      ct = Buffer.concat([cipher.update(plaintext),cipher.final()]);
+      tag = cipher.getAuthTag();
+    } finally { key.fill(0); }
   }
+  if (tag.length!==16 || ct.length!==plaintext.length) throw Error("Invalid encryption output");
+  return {schema:"2",algorithm:"AES-256-GCM",keyId:keyProvider.keyId,caseId,objectId,objectType,aad,
+    nonce:nonce.toString("hex"),tag:tag.toString("hex"),ciphertext:ct.toString("hex"),
+    createdAtMs:nowMs,expiresAtMs:nowMs+RETENTION_MS};
 }
 
 function unsealObject(
@@ -223,6 +216,12 @@ function unsealObject(
   const expectedAad = JSON.stringify(["PassageProof-local-v2", keyProvider.keyId, expectedCaseId, expectedObjectId, expectedObjectType, env.createdAtMs, env.expiresAtMs]);
   if (env.aad !== expectedAad) {
     throw new Error("Envelope AAD mismatch");
+  }
+  if ("open" in keyProvider) {
+    const ct = hex(env.ciphertext, env.ciphertext.length / 2);
+    const plain = keyProvider.open(Buffer.from(expectedAad,"utf8"),hex(env.nonce,12),ct,hex(env.tag,16));
+    if (plain.length!==ct.length) {plain.fill(0);throw Error("Invalid decryption output");}
+    return plain;
   }
   const key = keyProvider.getKey();
   try {
