@@ -23,13 +23,17 @@ Private draft video: run node tools/release/capture-demo.mjs then python3 tools/
 - [x] Apache-2.0 LICENSE and reproducible core viewer
 - [x] Real P2 read-only smoke; local AI integration and automated regression
 - [x] Draft narrated demo within 2–4 minutes
-- [ ] Owner accepts official GitHub invitation; confirm maintain/write access
+- [x] Owner accepted official GitHub invitation; maintain/write access verified
 - [ ] P3 live lifecycle acceptance and receipts
 - [ ] P4 independent teammate review
 - [ ] P5 participant usability and issuer workflow review
 - [ ] Optional P6: omit from claims unless independently verified and network accepted
-- [ ] Review a clean source-only public snapshot (exclude private status, signing artifacts, logs, raw PDFs, private disclosure, tokens, keys, and historical private Git history; scan and reproduce snapshot)
+- [x] Prepare and test clean source-only candidate; manual publication review remains pending
 - [ ] Human review video, source claims, license and documentation; explicit approval to publish
 - [ ] Official repository and video accessibility; submission confirmation
 
 Deadline 14 December 2026 noon Sri Lanka time; internal target 13 December 18:00. Do not publish private development history. No public repository push, actual upload, or final submission performed.
+
+## Source-only release candidate (30 November)
+
+Official repository CoinCeylon/PassageProof is public/empty and owner maintain/push access is verified. Local allowlisted candidate from dda806c853a405a6b96168b53c5c3112c803cad5 contains 114 source files plus SHA-256 manifest. Excludes development history, private status, operational untracked scripts, private PDFs/disclosures, build artifacts, and optional unaccepted Midnight feature. Directory scan returned seven generic-api-key alerts; four are SHA-256 file checksums, one public governance payment key hash, two identical synthetic fixture signatures. No actual secret identified in those alerts; no comprehensive guarantee. Clean install with npm ci --ignore-scripts --no-fund, npm test, Next production build and default Chromium live-pilot test exit 0. No private demo vault or local Qwen required for clean test. Owner-only archive .toolchains/PassageProof-public-candidate.zip; publication review not yet performed. No public push/submission. Organizer answered technical mentorship request and recommended contacting CTO to resolve cost-model/CBOR/validation-log issue. P3 live deployment remains unresolved.

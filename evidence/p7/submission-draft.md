@@ -10,5 +10,5 @@
 
 **Impact hypothesis:** Free worker verification, participating issuer anchor costs and counselor-assisted evidence review. No confirmed adoption or partnerships. Cryptography does not establish government approval, legal validity or fraud.
 
-**Repository:** Official organizer repository invitation pending owner acceptance; public release not approved.
+**Repository:** Official organizer repository access verified; public release not approved.
 **Video:** Private 3-minute narrated screenshot draft; final review and upload pending.
