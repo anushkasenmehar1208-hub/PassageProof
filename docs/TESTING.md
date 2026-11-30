@@ -258,3 +258,17 @@ Inspect public state/transaction/prover logs for fee/opening/issuer-secret discl
 ## Release blockers
 
 No real Cardano end-to-end evidence; broken signature/lineage checks; data leaked on-chain; unauthorized object access; false official verification or fraud verdict; failing critical lifecycle tests; private keys in repo; nonreproducible verifier; misleading optional proof claim; missing required public repository/LICENSE/demo. No release claim while any of these remain unresolved. An honest smaller feature set is preferable to reporting unfinished features as complete.
+
+## Phase 3 local acceptance observations (30 November 2026)
+
+Environment exercised: macOS arm64; Node **22.22.2**, npm **10.9.7** (not the pinned 24.22.3/11.19.1 release environment), TypeScript 7.0.2; repository Aiken binary `./.toolchains/aiken-aarch64-apple-darwin/aiken` (previously pinned v1.1.24), Gitleaks 8.30.1. A pinned Node/npm rerun remains required before release and final Phase 3 acceptance.
+
+- `npm test`: **227 passed, 0 failed, 0 skipped** (includes Phase 2 regression plus Phase 3 local tests).
+- `(cd contracts/cardano && ../../.toolchains/aiken-aarch64-apple-darwin/aiken fmt --check && ../../.toolchains/aiken-aarch64-apple-darwin/aiken check -D)`: **219 checks, 0 errors, 0 warnings**.
+- `node dist/src/cardano/phase3-cli.js all`: 9 synthetic scenarios returned their expected outcomes under `SIMULATED_LOCAL` (valid, superseded, suspended, rotated, compromised, revoked, tampered bundle, missing evidence, multi-case).
+- `npm audit --audit-level=low --json`: **0 vulnerabilities**.
+- Gitleaks source snapshot including untracked Phase 3 files: 3 default-rule alerts in the pre-existing public governance credential and synthetic public signatures, unchanged from Phase 2 triage; **0 confirmed secrets**. Report is in ignored `.toolchains/p3-acceptance/scan-final.json`.
+
+Additional negative cases include recomputed public bundle checksum not elevating trust beyond `UNKNOWN`, malformed bundle recovery, missing/wrong registry snapshots and signer declarations, AEAD tag alteration, ciphertext swapped across cases, missing key, symlinks, wrong permissions, 7-day expiry and deletion. Documentation and local checks are not live network receipts.
+
+**Not yet accepted:** real Phase 3 Aiken validator deployment and script-cost measurement; live rotation, suspension, issuer withdrawal and governance withdrawal under restricted registry; independently authenticated lifecycle history and portable on-chain verification; OS Keychain master-key integration; cold pinned-toolchain reproduction; deployment-specific secret scans. Keep Phase 3 `INCOMPLETE` until required gates pass or explicitly revise the competition MVP scope.

@@ -1,0 +1,379 @@
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import {
+  chmodSync,
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
+import { canonicalMetadata, commitment, decimal, hex } from "../encoding.js";
+
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+export type KeyProvider = {
+  keyId: string;
+  getKey(): Buffer;
+};
+
+export type AuditEntry = {
+  actorId: string;
+  action: string;
+  caseId: string;
+  objectId: string;
+  result: "ok" | "denied" | "error";
+  timestamp: string;
+  txRef?: string;
+};
+
+export function validateSafeId(id: string, label: string): string {
+  if (!SAFE_ID_RE.test(id)) {
+    throw new Error(`Invalid ${label}: must match ${SAFE_ID_RE.source}`);
+  }
+  return id;
+}
+
+export function ensureOwnerDir(dir: string): void {
+  if (existsSync(dir)) {
+    const st = lstatSync(dir);
+    if (st.isSymbolicLink() || !st.isDirectory()) {
+      throw new Error("Vault directory must be a real directory, not a symlink");
+    }
+  } else {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+  chmodSync(dir, 0o700);
+}
+
+export function readOwnerFile(file: string, maxBytes: number, requireMode600 = true): Buffer {
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const st = fstatSync(fd);
+    if (!st.isFile() || st.size <= 0 || st.size > maxBytes) {
+      throw new Error("Unsupported local file size or type");
+    }
+    if (requireMode600 && ((st.mode & 0o777) !== 0o600 || st.uid !== process.getuid?.())) {
+      throw new Error("Local file must be owner-only (0600)");
+    }
+    const buf = Buffer.alloc(st.size);
+    let offset = 0;
+    while (offset < st.size) {
+      const n = readSync(fd, buf, offset, st.size - offset, null);
+      if (n === 0) break;
+      offset += n;
+    }
+    if (offset !== st.size) {
+      buf.fill(0);
+      throw new Error("File size changed during read");
+    }
+    return buf;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+export function writeOwnerFile(file: string, data: Buffer | string): void {
+  if (existsSync(file)) {
+    const st = lstatSync(file);
+    if (st.isSymbolicLink()) throw new Error("Refusing to overwrite symlink");
+  }
+  writeFileSync(file, data, { mode: 0o600 });
+  chmodSync(file, 0o600);
+}
+
+export function fileKeyProvider(keyPath: string, keyId: string): KeyProvider {
+  validateSafeId(keyId, "keyId");
+  return {
+    keyId,
+    getKey() {
+      const key = readOwnerFile(keyPath, 32, true);
+      if (key.length !== 32) {
+        key.fill(0);
+        throw new Error("Master key must be exactly 32 bytes");
+      }
+      return key;
+    },
+  };
+}
+
+export function validatePdfBytes(pdf: Uint8Array): void {
+  if (pdf.length < 8 || pdf.length > MAX_PDF_BYTES) {
+    throw new Error("PDF length out of bounds (1..10 MiB)");
+  }
+  const head = Buffer.from(pdf.subarray(0, 5)).toString("ascii");
+  if (head !== "%PDF-") {
+    throw new Error("Input is not a valid PDF header");
+  }
+  const body = Buffer.from(pdf).toString("latin1");
+  for (const forbidden of ["/Encrypt", "/JavaScript", "/JS", "/Launch", "/OpenAction"]) {
+    if (body.includes(forbidden)) {
+      throw new Error(`Unsupported or active PDF construct: ${forbidden}`);
+    }
+  }
+}
+
+type EncryptedEnvelope = {
+  schema: "1";
+  algorithm: "AES-256-GCM";
+  keyId: string;
+  caseId: string;
+  objectId: string;
+  objectType: string;
+  aad: string;
+  nonce: string;
+  tag: string;
+  ciphertext: string;
+  createdAtMs: number;
+  expiresAtMs: number;
+};
+
+function sealObject(
+  keyProvider: KeyProvider,
+  caseId: string,
+  objectId: string,
+  objectType: string,
+  plaintext: Buffer,
+  nowMs: number,
+): EncryptedEnvelope {
+  const aad = `PassageProof|v1|${caseId}|${objectId}|${objectType}`;
+  const nonce = randomBytes(12);
+  const key = keyProvider.getKey();
+  try {
+    const cipher = createCipheriv("aes-256-gcm", key, nonce);
+    cipher.setAAD(Buffer.from(aad, "utf8"));
+    const c1 = cipher.update(plaintext);
+    const c2 = cipher.final();
+    const ct = Buffer.concat([c1, c2]);
+    const tag = cipher.getAuthTag();
+    return {
+      schema: "1",
+      algorithm: "AES-256-GCM",
+      keyId: keyProvider.keyId,
+      caseId,
+      objectId,
+      objectType,
+      aad,
+      nonce: nonce.toString("hex"),
+      tag: tag.toString("hex"),
+      ciphertext: ct.toString("hex"),
+      createdAtMs: nowMs,
+      expiresAtMs: nowMs + RETENTION_MS,
+    };
+  } finally {
+    key.fill(0);
+  }
+}
+
+function unsealObject(
+  keyProvider: KeyProvider,
+  env: EncryptedEnvelope,
+  expectedCaseId: string,
+  expectedObjectId: string,
+  expectedObjectType: string,
+  nowMs: number,
+): Buffer {
+  if (
+    !env ||
+    env.schema !== "1" ||
+    env.algorithm !== "AES-256-GCM" ||
+    env.keyId !== keyProvider.keyId ||
+    env.caseId !== expectedCaseId ||
+    env.objectId !== expectedObjectId ||
+    env.objectType !== expectedObjectType
+  ) {
+    throw new Error("Envelope metadata or case binding mismatch");
+  }
+  if (nowMs >= env.expiresAtMs) {
+    throw new Error("Encrypted local artifact has expired (7-day retention)");
+  }
+  const expectedAad = `PassageProof|v1|${expectedCaseId}|${expectedObjectId}|${expectedObjectType}`;
+  if (env.aad !== expectedAad) {
+    throw new Error("Envelope AAD mismatch");
+  }
+  const key = keyProvider.getKey();
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key, hex(env.nonce, 12));
+    decipher.setAAD(Buffer.from(expectedAad, "utf8"));
+    decipher.setAuthTag(hex(env.tag, 16));
+    const p1 = decipher.update(hex(env.ciphertext, env.ciphertext.length / 2));
+    const p2 = decipher.final();
+    const out = Buffer.concat([p1, p2]);
+    p1.fill(0);
+    p2.fill(0);
+    return out;
+  } finally {
+    key.fill(0);
+  }
+}
+
+export class LocalCaseVault {
+  readonly rootDir: string;
+  readonly casesDir: string;
+  readonly auditPath: string;
+
+  constructor(rootDir: string, private readonly keyProvider: KeyProvider) {
+    this.rootDir = resolve(rootDir);
+    ensureOwnerDir(this.rootDir);
+    this.casesDir = join(this.rootDir, "cases");
+    ensureOwnerDir(this.casesDir);
+    this.auditPath = join(this.rootDir, "audit.log.jsonl");
+  }
+
+  private caseDir(caseId: string): string {
+    const safe = validateSafeId(caseId, "caseId");
+    const dir = join(this.casesDir, safe);
+    if (!dir.startsWith(this.casesDir + "/")) throw new Error("Path traversal rejected");
+    return dir;
+  }
+
+  audit(entry: AuditEntry): void {
+    // Redacted audit record: never stores PDF bytes, filenames, openings, or raw hashes.
+    const line = JSON.stringify({
+      actorId: entry.actorId,
+      action: entry.action,
+      caseId: entry.caseId,
+      objectId: entry.objectId,
+      result: entry.result,
+      timestamp: entry.timestamp,
+      ...(entry.txRef ? { txRef: entry.txRef } : {}),
+    });
+    const existing = existsSync(this.auditPath) ? readOwnerFile(this.auditPath, 5 * 1024 * 1024, true).toString("utf8") : "";
+    writeOwnerFile(this.auditPath, existing + line + "\n");
+  }
+
+  importCaseDocument(
+    caseId: string,
+    objectId: string,
+    pdf: Uint8Array,
+    metadata: Record<string, unknown>,
+    actorId = "local-operator",
+    nowMs = Date.now(),
+  ): { commitmentHex: string; openingHex: string; canonicalMetadata: Buffer } {
+    validateSafeId(caseId, "caseId");
+    validateSafeId(objectId, "objectId");
+    validatePdfBytes(pdf);
+    // The public commitment uses the frozen five-field protocol metadata schema.
+    // Additional case metadata is confidential and stored only inside the encrypted opening.
+    const canonical = canonicalMetadata(Buffer.from(JSON.stringify({
+      schemaVersion: "1",
+      byteLength: String(pdf.length),
+      claimedIssuedAt: null,
+      documentType: "offer",
+      mediaType: "application/pdf",
+    })), pdf.length);
+    const opening = randomBytes(32);
+    const commitmentHex = commitment(pdf, canonical, opening).digest.toString("hex");
+
+    const dir = this.caseDir(caseId);
+    ensureOwnerDir(dir);
+    const pdfEnv = sealObject(this.keyProvider, caseId, objectId, "pdf", Buffer.from(pdf), nowMs);
+    const openingPayload = Buffer.from(
+      JSON.stringify({ metadata: JSON.parse(canonical.toString("utf8")), privateMetadata: metadata, opening: opening.toString("hex") }),
+      "utf8",
+    );
+    const openEnv = sealObject(this.keyProvider, caseId, objectId, "opening", openingPayload, nowMs);
+    openingPayload.fill(0);
+
+    writeOwnerFile(join(dir, `${objectId}.pdf.enc.json`), JSON.stringify(pdfEnv, null, 2) + "\n");
+    writeOwnerFile(join(dir, `${objectId}.opening.enc.json`), JSON.stringify(openEnv, null, 2) + "\n");
+    this.audit({
+      actorId,
+      action: "import_case_document",
+      caseId,
+      objectId,
+      result: "ok",
+      timestamp: new Date(nowMs).toISOString(),
+    });
+    return { commitmentHex, openingHex: opening.toString("hex"), canonicalMetadata: canonical };
+  }
+
+  openCaseDocument(
+    caseId: string,
+    objectId: string,
+    actorId = "local-operator",
+    nowMs = Date.now(),
+  ): { pdf: Buffer; canonicalMetadata: Buffer; opening: Buffer } {
+    validateSafeId(caseId, "caseId");
+    validateSafeId(objectId, "objectId");
+    const dir = this.caseDir(caseId);
+    const pdfEnv = JSON.parse(readOwnerFile(join(dir, `${objectId}.pdf.enc.json`), 25 * 1024 * 1024, true).toString("utf8")) as EncryptedEnvelope;
+    const openEnv = JSON.parse(readOwnerFile(join(dir, `${objectId}.opening.enc.json`), 64 * 1024, true).toString("utf8")) as EncryptedEnvelope;
+
+    const pdf = unsealObject(this.keyProvider, pdfEnv, caseId, objectId, "pdf", nowMs);
+    let openBuf: Buffer;
+    try {
+      openBuf = unsealObject(this.keyProvider, openEnv, caseId, objectId, "opening", nowMs);
+    } catch (error) {
+      pdf.fill(0);
+      throw error;
+    }
+    try {
+      const parsed = JSON.parse(openBuf.toString("utf8")) as { metadata: Record<string, unknown>; opening: string };
+      const expectedSize = Number(decimal(String(parsed.metadata.byteLength), BigInt(MAX_PDF_BYTES), 1n));
+      const meta = canonicalMetadata(Buffer.from(JSON.stringify(parsed.metadata), "utf8"), expectedSize);
+      const opening = hex(parsed.opening, 32);
+      this.audit({
+        actorId,
+        action: "open_case_document",
+        caseId,
+        objectId,
+        result: "ok",
+        timestamp: new Date(nowMs).toISOString(),
+      });
+      return { pdf, canonicalMetadata: meta, opening };
+    } catch (error) {
+      pdf.fill(0);
+      throw error;
+    } finally {
+      openBuf.fill(0);
+    }
+  }
+
+  deleteCase(caseId: string, actorId = "local-operator", nowMs = Date.now()): void {
+    const dir = this.caseDir(caseId);
+    if (existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    this.audit({
+      actorId,
+      action: "delete_case",
+      caseId,
+      objectId: "*",
+      result: "ok",
+      timestamp: new Date(nowMs).toISOString(),
+    });
+  }
+
+  sweepExpired(nowMs = Date.now()): string[] {
+    const purged: string[] = [];
+    for (const caseId of readdirSync(this.casesDir)) {
+      const dir = join(this.casesDir, caseId);
+      const st = lstatSync(dir);
+      if (!st.isDirectory()) continue;
+      let expired = false;
+      for (const file of readdirSync(dir)) {
+        if (!file.endsWith(".enc.json")) continue;
+        try {
+          const env = JSON.parse(readOwnerFile(join(dir, file), 25 * 1024 * 1024, true).toString("utf8")) as EncryptedEnvelope;
+          if (nowMs >= env.expiresAtMs) expired = true;
+        } catch {
+          expired = true;
+        }
+      }
+      if (expired) {
+        this.deleteCase(caseId, "retention-sweep", nowMs);
+        purged.push(caseId);
+      }
+    }
+    return purged;
+  }
+}

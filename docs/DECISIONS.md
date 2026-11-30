@@ -210,6 +210,16 @@ The locally signed revision-2 body expired before separate broadcast approval on
 
 The exact revision-2 signed CBOR was sent to public Koios Ogmios `evaluateTransaction` on 27 November 2026. That RPC is evaluation, not submission, and no `submitTransaction` call was made, but a hosted provider receiving a complete signed envelope could retain and submit it. This egress weakens the practical separation between local signing and owner-controlled broadcast. For subsequent reviews, evaluate the exact unsigned equivalent with the hosted provider and inspect the signed envelope using local Aiken/CBOR/signature tools. Record the payload and method of any provider call. A fresh chain-status check remains mandatory before separately approved broadcast. This process correction does not change the approved transaction body, cryptographic protocol or current owner authorization.
 
+### ADR-027 — Phase 3 offline lifecycle cannot certify its own ledger history
+
+On 30 November 2026 the new Phase 3 TypeScript lineage checker, Aiken lifecycle candidates, synthetic CLI and local AES-256-GCM vault passed initial local validation. None of these candidates are the contracts deployed in the completed Phase 2 Preprod pilot. Local signer arrays, registry references and wallet signatures in a portable bundle are self-asserted until independently reconciled with a pinned Cardano trust root and fresh confirmed chain state.
+
+A SHA-256 checksum on a bundle detects unintentional changes but is not a third-party signature: an adversary can rewrite the bundle and recompute the checksum. The portable inspector now fails closed with `UNKNOWN` for locally consistent bundles rather than claiming `VALID`, `REVOKED`, or `COMPROMISED` without authenticated chain provenance; locally contradictory signatures/commitments and corrupted bundles can still be `INVALID`. Only the existing Phase 2 live verifier may claim confirmed current/superseded statuses for its pinned pilot. A future portable live verifier must authenticate every registry/document NFT, signer, transition, predecessor, chain confirmation and rollback.
+
+The vault uses a separately held 32-byte key and AES-256-GCM with fresh nonces and case/object-specific AAD. A 0600 file key provider exists for synthetic testing, not as proof of implemented Keychain custody. Extra case metadata is encrypted rather than misrepresented as v1 canonical public metadata. Explicit private bundle exports are disclosures and cannot be remotely revoked; 7-day deletion requires a running sweep and does not erase copies. Do not claim untested PDF parsing sandboxing or production key management.
+
+Phase 3 local test acceptance is distinct from the real recovery/revocation receipts and replacement-contract deployment demanded by ROADMAP/TESTING; those require separate owner approvals and must remain pending.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

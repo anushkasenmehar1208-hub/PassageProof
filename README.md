@@ -2,13 +2,13 @@
 
 Privacy-preserving document provenance and comparison for Sri Lankan migrant workers. Team Lunafy's proposed UniHack 2026 prototype helps a worker check who signed a document, whether its bytes changed, which revision is current, and which employment terms deserve review.
 
-**Current milestone: Phase 2 COMPLETE — confirmed Cardano Preprod bootstrap, issuance, revision, and independent verification.** See [PROJECT_STATUS.md](PROJECT_STATUS.md) for acceptance evidence and authorization for subsequent work.
+**Current milestone: Phase 3 local implementation and security testing IN PROGRESS.** Phase 2 remains COMPLETE with confirmed Cardano Preprod bootstrap, issuance, revision, and independent verification. Phase 3 lifecycle scripts and storage are exercised locally but **not deployed on-chain**; live rotation/revocation acceptance remains pending authorization. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for evidence and gates.
 
 ## What the prototype will demonstrate
 
 1. A synthetic issuer signs a document commitment using a separately managed Ed25519 key.
-2. Aiken contracts on Cardano Preprod enforce authorized issuance, sequential revisions, and revocation.
-3. A worker checks a document and private verification bundle without owning a wallet. A separate verifier can repeat the checks without trusting PassageProof's database.
+2. The deployed Cardano Preprod pilot enforces authorized issuance and sequential revisions. New Aiken lifecycle candidates add suspension, rotation and revocation locally; **their on-chain behavior has not been demonstrated or deployed**.
+3. A worker checks a document without owning a wallet. Phase 2's independent live verifier authenticates the confirmed chain. The new portable bundle's self-computed SHA-256 checksum provides accidental-tamper detection only; an unanchored bundle yields `UNKNOWN`, not trusted blockchain verification.
 4. A local comparison report points to exact source passages for changed salary, fees and employer. AI explanations remain advisory; broad clause analysis is deferred.
 5. If the core is complete and a bounded feasibility test succeeds, a Compact contract on Midnight proves that a committed synthetic fee is within an agreed limit without revealing the fee.
 
@@ -67,5 +67,21 @@ node tools/cardano/verify_first_issue_aiken.mjs .toolchains/aiken-aarch64-apple-
 PASSAGEPROOF_REPLAY_AIKEN="$PWD/.toolchains/aiken-aarch64-apple-darwin/aiken" npm test
 (cd contracts/cardano && ../../.toolchains/aiken-aarch64-apple-darwin/aiken fmt --check && ../../.toolchains/aiken-aarch64-apple-darwin/aiken check -D)
 ```
+
+## Phase 3 local lifecycle and confidentiality demo
+
+The following commands use **synthetic, in-memory fixtures** and make **no blockchain signing, deployment, or submission calls**:
+
+```sh
+npm run build
+node dist/src/cardano/phase3-cli.js all
+node dist/src/cardano/phase3-cli.js revoke
+npm test
+(cd contracts/cardano && ../../.toolchains/aiken-aarch64-apple-darwin/aiken fmt --check && ../../.toolchains/aiken-aarch64-apple-darwin/aiken check -D)
+```
+
+The simulated scenarios cover valid/superseded documents, suspension, rotation, compromise, revocation, bundle tampering, missing evidence and multi-case local confidentiality. The CLI explicitly labels results `SIMULATED_LOCAL`, **not on-chain confirmation**. Local AES-256-GCM storage uses an owner-only file key provider only for synthetic CLI/tests; Keychain-backed master-key integration and live lifecycle transactions remain incomplete.
+
+**Portable bundles are not independent chain receipts.** A self-contained checksum can be recomputed by anyone; `verifyPortableBundle` returns `UNKNOWN` for locally consistent evidence until it is independently checked against a pinned, authenticated Cardano trust root and current on-chain history. Use the Phase 2 live verifier for actual Preprod issuance/revision claims.
 
 The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **15 December 2026**. Repository publication, the full LICENSE file, and project submission remain future work. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)
