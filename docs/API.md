@@ -1,6 +1,6 @@
 # Proposed application API
 
-These are **PassageProof endpoints to implement**, not existing Cardano, SLBFE, Midnight, or model-provider APIs. No routes exist yet. SDK and external-provider method names must be verified against pinned official documentation when adapters are implemented. Registry bootstrap/rotation/compromise operations use the local governance CLI in the MVP, not a remotely exposed admin signing endpoint.
+These are **PassageProof endpoints to implement**, not existing Cardano, SLBFE, Midnight, or model-provider APIs. Private-service routes below remain deferred. The local Phase 5 viewer exposes only fixed public read-only pilot routes as documented below. SDK and external-provider method names must be verified against pinned official documentation when adapters are implemented. Registry bootstrap/rotation/compromise operations use the local governance CLI in the MVP, not a remotely exposed admin signing endpoint.
 
 P0.1 scope: these HTTP endpoints are a **deferred service contract**, not mandatory P3 work. Core uses local issuer/governance/analysis CLIs and a browser viewer with explicit local file selection; no private upload, login or mutation routes are enabled. Public read routes are optional conveniences. Preserve the rules below as activation gates before introducing any service endpoints; do not implement an insecure subset to save time. CLI transaction intents use the same action validation without HTTP accounts.
 
@@ -118,3 +118,8 @@ Initial limits to tune with measured use: login 5 failed attempts/minute per IP/
 ## Optional Midnight API boundary
 
 No remote proving or witness-upload endpoint is in the MVP. If the optional gate passes, the local proof tool exposes a documented command to generate/register/prove/revoke synthetic records using the pinned Compact artifacts; the web app reads only public proof results by expected contract/record/challenge. Define and test any new endpoints in this file before implementation, including authentication and freshness semantics. Never return `proofVerified: true` from a timer or fixture.
+
+
+## Implemented local viewer public-only routes
+
+GET /api/public/pilot/1 and GET /api/public/pilot/2 use the independent pinned P2 verifier, return CONFIRMED only for authenticated public history and fresh provider evidence, with fileMatch unavailable. Other revision numbers, query strings, request bodies, mutation methods and cross-origin requests are refused. No arbitrary provider selection, private file or opening is accepted by these routes. Loopback-only server, one active bounded read; client discards stale observations, keeps local bundle claims and private commitment verification separate. No P3 live deployment claim. See evidence/p5/README.md.

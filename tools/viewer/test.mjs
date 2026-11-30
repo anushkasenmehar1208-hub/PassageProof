@@ -86,14 +86,34 @@ try{
  assert(publicCalls.every(c=>/^http:\/\/127\.0\.0\.1:4317\/api\/public\/pilot\/[12]$/.test(c.url)&&c.method==="GET"&&c.data===null));
  await page.getByRole("button",{name:"02 Review comparison"}).click();
  const a=extractPdf(syntheticPdf(["Employer: Northstar Ltd","Salary: USD 1200 per month","Agreed fee: USD 100 total"])),b=extractPdf(syntheticPdf(["Employer: Northstar Ltd","Salary: USD 900 per month","Agreed fee: USD 100 total"]));
- const report=compareDocuments(a,b);
+ let report=compareDocuments(a,b);
+ if(process.env.PP_TEST_REAL_LOCAL_MODEL==="1"){
+  const {assistReport}=await import("../../dist/src/analysis/model.js");
+  report=await assistReport(report,a,b);
+  assert.equal(report.modelRunStatus,"succeeded");
+  assert(report.findings.every(f=>f.method==="model_assisted"));
+ }
  await page.locator("#report").setInputFiles({name:"report.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(report))});
  await page.getByRole("button",{name:"Open report"}).click();await page.locator("blockquote").filter({hasText:"Salary: USD 900 per month"}).waitFor();
+ if(process.env.PP_TEST_REAL_LOCAL_MODEL==="1"){
+  assert(await page.getByText(/Model: succeeded/).isVisible());
+  assert(await page.getByText(/Review question:/).isVisible());
+  console.log("PASS: real local Qwen-generated advisory report displayed with original source excerpts in production browser.");
+ }
  assert(await page.getByRole("button",{name:"Export evidence"}).isDisabled());
  await page.getByRole("checkbox").check();
  const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Export evidence"}).click()]);
  assert.equal(download.suggestedFilename(),"passageproof-private-evidence.json");
  const data=JSON.parse(readFileSync(await download.path(),"utf8"));assert.equal(data.report.findings[0].category,"salary");
+ // A second import requires fresh consent; malformed cross-run citations fail closed.
+ await page.getByRole("checkbox").check();
+ const invalid=structuredClone(report);invalid.findings[0].beforeEvidence[0].documentId="different-run";
+ await page.locator("#report").setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(invalid))});
+ await page.getByRole("button",{name:"Open report"}).click();await page.getByRole("alert").waitFor();
+ assert.equal(await page.getByRole("button",{name:"Export evidence"}).count(),0);
+ await page.locator("#report").setInputFiles({name:"report.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(report))});
+ await page.getByRole("button",{name:"Open report"}).click();await page.locator("blockquote").filter({hasText:"Salary: USD 900 per month"}).waitFor();
+ assert(await page.getByRole("button",{name:"Export evidence"}).isDisabled());
  await page.screenshot({path:".toolchains/p5-mobile.png",fullPage:true});
  await page.setViewportSize({width:1280,height:900});await page.screenshot({path:".toolchains/p5-desktop.png",fullPage:true});
  await page.getByRole("button",{name:"Clear session"}).click();assert.equal(await page.locator("blockquote").filter({hasText:"Salary: USD 900 per month"}).count(),0);

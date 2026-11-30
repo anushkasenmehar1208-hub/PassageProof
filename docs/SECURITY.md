@@ -122,3 +122,6 @@ Local public intent journal records bounded public transaction identifiers, inpu
 
 
 The Keychain integration test compiles a separate test helper, provisions only a synthetic account, exercises encryption, authentication, restart and expiry through LocalCaseVault, then removes that account. The actual master key is not exported or provisioned by this test. The read-only journal adapter requires exact envelope identity and current output confirmation; missing or changed provider evidence demotes confirmation. No automatic submission or retry is implemented.
+
+
+Phase 5 local viewer: browser sends only fixed public P2 revision number to the loopback read-only verifier. Private file/proof stays in the browser, distinct from public chain confirmation. Freshness bounded by provider tip, no persistent browser cache of private content, no private mutation/upload endpoint. Tested altered PDF, wrong revision, invalid routes and stale/outage responses. Explicit private pilot disclosure export is owner-only outside repo; browser evidence downloads are deliberate plaintext exports with no guaranteed OS ACL or recall. Browser memory cannot guarantee zeroization of all copies. P3 new lifecycle not live accepted.
