@@ -105,7 +105,7 @@ If entered: at most 4 hours for compiler/runtime/local prover/network compatibil
 
 Both developers: 8 hours clean-environment/security checks, 8 hours documentation/license/video/rehearsal, 4 hours authorized publication/submission evidence. Record source version, deployment artifacts, real testnet smoke, dependency/secret scan and tested setup. Public GitHub uses Apache-2.0; video lasts 2–4 minutes. Describe tested scope only; label prior recordings with date/source/transaction IDs.
 
-Completion requires public repository accessibility, reproducible verifier, final tests, video link/duration and actual submission receipt. Authorization must cover publication/submission at that time; P0.1 does not authorize them. **Internal readiness: 14 December, 18:00 Asia/Colombo.** Reserve 15 December for submission problems. Exact organizer cutoff remains unresolved.
+Completion requires public repository accessibility, reproducible verifier, final tests, video link/duration and actual submission receipt. Authorization must cover publication/submission at that time; P0.1 does not authorize them. **Internal readiness: 13 December, 18:00 Asia/Colombo.** Official submission cutoff: 14 December 2026, 12:00 noon Asia/Colombo (organizer email 21 November); official GitHub access request by 5 December. No deadline extension assumed.
 
 ## Contingency and completion rules
 

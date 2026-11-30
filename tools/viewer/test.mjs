@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
-import {readFileSync,existsSync,mkdirSync} from "node:fs";
+import {readFileSync,existsSync,mkdirSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 mkdirSync(".toolchains",{recursive:true});
 import {homedir} from "node:os";
 import {join} from "node:path";
@@ -37,6 +37,7 @@ try{
  await page.getByText("Valid for supplied key (untrusted)",{exact:true}).waitFor();
  assert(await page.getByText("Bundle claims revision 1 (current status unknown)").isVisible());
  await page.locator("#pdf").setInputFiles({name:"altered.pdf",mimeType:"application/pdf",buffer:fx.pdf2});
+ assert.equal(await page.getByText("Matches supplied commitment",{exact:true}).count(),0);
  await page.getByRole("button",{name:"Inspect locally"}).click();
  await page.getByText(/Does not match/).waitFor();
  // Exercise actual public-only read through the production browser.
@@ -109,6 +110,7 @@ try{
  await page.getByRole("checkbox").check();
  const invalid=structuredClone(report);invalid.findings[0].beforeEvidence[0].documentId="different-run";
  await page.locator("#report").setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(invalid))});
+ assert.equal(await page.getByRole("button",{name:"Export evidence"}).count(),0);
  await page.getByRole("button",{name:"Open report"}).click();await page.getByRole("alert").waitFor();
  assert.equal(await page.getByRole("button",{name:"Export evidence"}).count(),0);
  await page.locator("#report").setInputFiles({name:"report.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(report))});
@@ -125,5 +127,11 @@ try{
  fetch("http://127.0.0.1:4317/api/public/pilot/1",{method:"POST",body:"PRIVATE_CANARY"}),
  fetch("http://127.0.0.1:4317/api/public/pilot/1",{headers:{origin:"https://example.com"}})
  ]);assert(endpoints.every(x=>x.status>=400));
+ const canary=".toolchains/p7-static-canary.txt",link="apps/viewer/out/p7-private-link.txt";
+ try{
+  writeFileSync(canary,"SYNTHETIC_PRIVATE_CANARY",{flag:"wx",mode:0o600});symlinkSync("../../../"+canary,link);
+  const res=await fetch("http://127.0.0.1:4317/p7-private-link.txt");assert.equal(res.status,404);assert(!(await res.text()).includes("SYNTHETIC_PRIVATE_CANARY"));
+ }finally{if(existsSync(link))unlinkSync(link);if(existsSync(canary))unlinkSync(canary)}
+ console.log("PASS: static symlink escape denied; changed file selection immediately invalidates old verdict/export consent.");
  console.log("PASS: Chromium 360px, keyboard, local commitment/signature, altered PDF, live P2 current/superseded, stale/offline/503 unknown, public request guard, comparison import/export consent, reset, no external browser requests or persistence.");
 }finally{await browser?.close();server.kill()}

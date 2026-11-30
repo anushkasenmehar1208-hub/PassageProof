@@ -2,7 +2,7 @@
 
 Privacy-preserving document provenance and comparison for Sri Lankan migrant workers. Team Lunafy's proposed UniHack 2026 prototype helps a worker check who signed a document, whether its bytes changed, which revision is current, and which employment terms deserve review.
 
-**Current milestone: Phase 3 local implementation and security testing IN PROGRESS.** Phase 2 remains COMPLETE with confirmed Cardano Preprod bootstrap, issuance, revision, and independent verification. Phase 3 lifecycle scripts and storage are exercised locally but **not deployed on-chain**; live rotation/revocation acceptance remains pending authorization. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for evidence and gates.
+**Current milestone: Phase 7 release preparation, not final acceptance.** Confirmed Cardano Preprod pilot issuance and revision, independent live verification, a local browser and real local-model comparison are working. New issuer lifecycle scripts remain locally tested only; Midnight generated a genuine local proof but is not deployed or independently verified on-chain. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for current gates.
 
 ## What the prototype will demonstrate
 
@@ -10,7 +10,7 @@ Privacy-preserving document provenance and comparison for Sri Lankan migrant wor
 2. The deployed Cardano Preprod pilot enforces authorized issuance and sequential revisions. New Aiken lifecycle candidates add suspension, rotation and revocation locally; **their on-chain behavior has not been demonstrated or deployed**.
 3. A worker checks a document without owning a wallet. Phase 2's independent live verifier authenticates the confirmed chain. The new portable bundle's self-computed SHA-256 checksum provides accidental-tamper detection only; an unanchored bundle yields `UNKNOWN`, not trusted blockchain verification.
 4. A local comparison report points to exact source passages for changed salary, fees and employer. AI explanations remain advisory; broad clause analysis is deferred.
-5. If the core is complete and a bounded feasibility test succeeds, a Compact contract on Midnight proves that a committed synthetic fee is within an agreed limit without revealing the fee.
+5. Optional Midnight research has produced a genuine local proof for a private agreed-fee bound; independent verification and network deployment are not yet accepted.
 
 **Cryptographic verification does not establish legal authenticity.** A valid signature identifies a key; onboarding evidence determines how that key is associated with an organization. Neither a blockchain record nor an AI report officially verifies a job, employer, visa, or recruitment agency. Documents, names, passport numbers, salaries, private hashes, and commitment openings must stay off public chains.
 
@@ -80,13 +80,26 @@ npm test
 (cd contracts/cardano && ../../.toolchains/aiken-aarch64-apple-darwin/aiken fmt --check && ../../.toolchains/aiken-aarch64-apple-darwin/aiken check -D)
 ```
 
-The simulated scenarios cover valid/superseded documents, suspension, rotation, compromise, revocation, bundle tampering, missing evidence and multi-case local confidentiality. The CLI explicitly labels results `SIMULATED_LOCAL`, **not on-chain confirmation**. Local AES-256-GCM storage uses an owner-only file key provider only for synthetic CLI/tests; Keychain-backed master-key integration and live lifecycle transactions remain incomplete.
+The simulated scenarios cover valid/superseded documents, suspension, rotation, compromise, revocation, bundle tampering, missing evidence and multi-case local confidentiality. The CLI explicitly labels results `SIMULATED_LOCAL`, **not on-chain confirmation**. Local AES-256-GCM storage uses an owner-only file key provider only for synthetic CLI/tests; A temporary synthetic Keychain integration was tested; production key provisioning and live lifecycle transactions remain incomplete.
 
 **Portable bundles are not independent chain receipts.** A self-contained checksum can be recomputed by anyone; `verifyPortableBundle` returns `UNKNOWN` for locally consistent evidence until it is independently checked against a pinned, authenticated Cardano trust root and current on-chain history. Use the Phase 2 live verifier for actual Preprod issuance/revision claims.
 
-The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **15 December 2026**. Repository publication, the full LICENSE file, and project submission remain future work. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)
+The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **14 December 2026, 12:00 noon Asia/Colombo** per the organizer email. Apache-2.0 LICENSE exists. Official repository invitation acceptance, authorized publication, approved video and project submission remain pending. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)
 
 
 ### Phase 3 candidate artifact reproduction
 
 Run `python3 tools/cardano/lifecycle_artifacts.py --aiken .toolchains/aiken-aarch64-apple-darwin/aiken --out .toolchains/p3-acceptance/reproduce` from the repository root (use an absolute Aiken path if needed). Compare the two JSON artifacts with the synthetic fixtures in `evidence/p3.1/`. The pinned Node test suite exercises actual compiled lifecycle scripts using synthetic transaction contexts and Scalus. It does not submit transactions or establish live deployment trust. New role provisioning is operator-controlled and separate from P2; no payment signatures or broadcast are permitted by this command.
+
+
+## Local viewer and release rehearsal
+
+From the pinned root environment:
+
+```sh
+npm run build
+npm run viewer:build
+npm run viewer:serve
+```
+
+Open http://127.0.0.1:4317. See [browser reproduction](evidence/p5/README.md), [release rehearsal](evidence/p7/README.md) and [optional Midnight research](contracts/midnight/README.md). The browser verifies a fixed public pilot and local synthetic documents; it is not an official identity verifier or a hosted production service. Stop the local server before automated browser tests. The browser test uses actual Preprod read-only data, requires compatible installed Chromium, and fails closed when the provider is unavailable.
