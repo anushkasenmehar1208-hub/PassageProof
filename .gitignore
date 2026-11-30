@@ -30,3 +30,7 @@ wallets/
 __pycache__/
 *.bootstrap-review.json
 *.preprod-config.json
+
+# Static viewer build output
+/apps/viewer/.next/
+/apps/viewer/out/
