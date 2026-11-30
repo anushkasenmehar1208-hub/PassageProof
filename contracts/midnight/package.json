@@ -1,1 +1,1 @@
-{"name":"passageproof-midnight","version":"0.1.0","private":true,"type":"module","engines":{"node":"24.22.3"},"dependencies":{"@midnight-ntwrk/compact-runtime":"0.21.0"}}
+{"name":"passageproof-midnight","version":"0.1.0","private":true,"type":"module","engines":{"node":"24.22.3"},"dependencies":{"@midnight-ntwrk/compact-runtime":"0.21.0","@midnightntwrk/ledger-v9":"1.0.2","@midnightntwrk/zkir-v3":"3.2.1"}}

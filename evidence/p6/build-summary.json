@@ -1,5 +1,5 @@
 {
-  "scope": "COMPILED_ARTIFACTS_AND_LOCAL_RUNTIME_ONLY_NO_PROOF_TRANSACTION",
+  "scope": "LOCAL_COMPILED_CIRCUITS_AND_GENUINE_RAW_WASM_PROOF_NOT_CHAIN_VERIFIED",
   "networkTarget": "preprod",
   "compiler": "0.36.1 (7fa3a117c 2026-11-11)",
   "language": "0.28.0",
@@ -58,10 +58,27 @@
     }
   },
   "runtimeTests": {
-    "passed": 3,
+    "passed": 6,
     "failed": 0,
     "skipped": 0
   },
-  "actualProofGenerated": false,
-  "networkTransactionAccepted": false
+  "actualProofGenerated": true,
+  "networkTransactionAccepted": false,
+  "wasmProof": {
+    "scope": "LOCAL_GENUINE_PROOF_GENERATION_NOT_CHAIN_VERIFIED",
+    "checkMs": 8,
+    "elapsedMs": 23569,
+    "proofBytes": 5413,
+    "proofSha256": "27fac4df17b559dcb778cc8ff7c51043a29c188fae529f086be56f8189560584",
+    "publicParamsK": 13,
+    "rawProofFormat": "midnight:proof[v5]",
+    "ledgerWrapperAndIndependentVerification": "NOT_TESTED",
+    "privateOpeningAndSecretNotFoundInProof": true
+  },
+  "wasmPackages": {
+    "@midnightntwrk/zkir-v3": "3.2.1",
+    "@midnightntwrk/ledger-v9": "1.0.2"
+  },
+  "srsSha256": "d3324910969c4cc54143b8045b649e5c3a4bd5fb7b8f85fe1b770f640ce1c803",
+  "newDependencyAudit": "unavailable: registry socket hang up; not passed"
 }
