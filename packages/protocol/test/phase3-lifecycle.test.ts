@@ -450,3 +450,27 @@ test("offline lifecycle refuses missing registry snapshots and unauthorized wall
   };
   assert.equal(verify([fx.doc1, revoked]), "UNKNOWN");
 });
+
+
+test("vault authenticates retention dates and rejects case-directory symlinks", () => {
+  const root = mkdtempSync(join(tmpdir(), "pp-retention-"));
+  try {
+    const keyPath = join(root, "master.key");
+    writeFileSync(keyPath, randomBytes(32), { mode: 0o600 });
+    const vault = new LocalCaseVault(join(root, "vault"), fileKeyProvider(keyPath, "test-master"));
+    const now = 1_000_000;
+    const fx = buildSyntheticFixture();
+    vault.importCaseDocument("case-a", "offer", fx.pdf1, {}, "operator", now);
+    const path = join(vault.casesDir, "case-a", "offer.pdf.enc.json");
+    const env = JSON.parse(readFileSync(path, "utf8"));
+    env.createdAtMs += RETENTION_MS;
+    env.expiresAtMs += RETENTION_MS;
+    env.aad = JSON.stringify(["PassageProof-local-v2", env.keyId, env.caseId, env.objectId, env.objectType, env.createdAtMs, env.expiresAtMs]);
+    writeFileSync(path, JSON.stringify(env), { mode: 0o600 });
+    assert.throws(() => vault.openCaseDocument("case-a", "offer", "operator", now + RETENTION_MS + 1), /authenticat|invalid|state/i);
+    symlinkSync(join(vault.casesDir, "case-a"), join(vault.casesDir, "alias"));
+    assert.throws(() => vault.openCaseDocument("alias", "offer"), /symlink/i);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -122,7 +122,7 @@ export function validatePdfBytes(pdf: Uint8Array): void {
 }
 
 type EncryptedEnvelope = {
-  schema: "1";
+  schema: "2";
   algorithm: "AES-256-GCM";
   keyId: string;
   caseId: string;
@@ -144,7 +144,10 @@ function sealObject(
   plaintext: Buffer,
   nowMs: number,
 ): EncryptedEnvelope {
-  const aad = `PassageProof|v1|${caseId}|${objectId}|${objectType}`;
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0 || !Number.isSafeInteger(nowMs + RETENTION_MS)) {
+    throw new Error("Invalid creation timestamp");
+  }
+  const aad = JSON.stringify(["PassageProof-local-v2", keyProvider.keyId, caseId, objectId, objectType, nowMs, nowMs + RETENTION_MS]);
   const nonce = randomBytes(12);
   const key = keyProvider.getKey();
   try {
@@ -155,7 +158,7 @@ function sealObject(
     const ct = Buffer.concat([c1, c2]);
     const tag = cipher.getAuthTag();
     return {
-      schema: "1",
+      schema: "2",
       algorithm: "AES-256-GCM",
       keyId: keyProvider.keyId,
       caseId,
@@ -183,7 +186,7 @@ function unsealObject(
 ): Buffer {
   if (
     !env ||
-    env.schema !== "1" ||
+    env.schema !== "2" ||
     env.algorithm !== "AES-256-GCM" ||
     env.keyId !== keyProvider.keyId ||
     env.caseId !== expectedCaseId ||
@@ -192,10 +195,15 @@ function unsealObject(
   ) {
     throw new Error("Envelope metadata or case binding mismatch");
   }
+  if (!Number.isSafeInteger(env.createdAtMs) || env.createdAtMs < 0 ||
+      !Number.isSafeInteger(env.expiresAtMs) || env.expiresAtMs !== env.createdAtMs + RETENTION_MS ||
+      !Number.isSafeInteger(nowMs) || nowMs < env.createdAtMs) {
+    throw new Error("Invalid authenticated retention timestamps");
+  }
   if (nowMs >= env.expiresAtMs) {
     throw new Error("Encrypted local artifact has expired (7-day retention)");
   }
-  const expectedAad = `PassageProof|v1|${expectedCaseId}|${expectedObjectId}|${expectedObjectType}`;
+  const expectedAad = JSON.stringify(["PassageProof-local-v2", keyProvider.keyId, expectedCaseId, expectedObjectId, expectedObjectType, env.createdAtMs, env.expiresAtMs]);
   if (env.aad !== expectedAad) {
     throw new Error("Envelope AAD mismatch");
   }
@@ -205,11 +213,10 @@ function unsealObject(
     decipher.setAAD(Buffer.from(expectedAad, "utf8"));
     decipher.setAuthTag(hex(env.tag, 16));
     const p1 = decipher.update(hex(env.ciphertext, env.ciphertext.length / 2));
-    const p2 = decipher.final();
-    const out = Buffer.concat([p1, p2]);
-    p1.fill(0);
-    p2.fill(0);
-    return out;
+    try {
+      const p2 = decipher.final();
+      try { return Buffer.concat([p1, p2]); } finally { p2.fill(0); }
+    } finally { p1.fill(0); }
   } finally {
     key.fill(0);
   }
@@ -232,6 +239,11 @@ export class LocalCaseVault {
     const safe = validateSafeId(caseId, "caseId");
     const dir = join(this.casesDir, safe);
     if (!dir.startsWith(this.casesDir + "/")) throw new Error("Path traversal rejected");
+    if (existsSync(dir)) {
+      const st = lstatSync(dir);
+      if (!st.isDirectory() || st.isSymbolicLink() || st.uid !== process.getuid?.() ||
+          (st.mode & 0o777) !== 0o700) throw new Error("Case directory must be owner-only and not a symlink");
+    }
     return dir;
   }
 
@@ -364,7 +376,9 @@ export class LocalCaseVault {
         if (!file.endsWith(".enc.json")) continue;
         try {
           const env = JSON.parse(readOwnerFile(join(dir, file), 25 * 1024 * 1024, true).toString("utf8")) as EncryptedEnvelope;
-          if (nowMs >= env.expiresAtMs) expired = true;
+          if (!env || env.schema !== "2" || !Number.isSafeInteger(env.createdAtMs) ||
+              !Number.isSafeInteger(env.expiresAtMs) || env.expiresAtMs !== env.createdAtMs + RETENTION_MS ||
+              nowMs >= env.expiresAtMs) expired = true;
         } catch {
           expired = true;
         }

@@ -319,6 +319,25 @@ export async function buildUnsignedRevisionSpend(ctx: SpendContext) {
   return buildUnsignedPilot(ctx);
 }
 
+/** Internal unsigned registry assembly. Caller must independently authenticate the current NFT,
+ * full registry history, and authorization before using this on live inputs. */
+export async function buildUnsignedRegistrySpend(ctx: SpendContext) {
+  check(!ctx.reference && ctx.minimum >= ctx.spend.output.lovelace, "Registry spend must preserve its deposit and not reference itself");
+  const { startSlot, expirySlotExclusive } = ctx.validity;
+  check(Number.isSafeInteger(startSlot) && Number.isSafeInteger(expirySlotExclusive) && startSlot >= 0 &&
+    [DEFAULT_VALIDITY_SLOTS, OWNER_REVIEW_VALIDITY_SLOTS, REVISION_OWNER_REVIEW_VALIDITY_SLOTS].includes(expirySlotExclusive - startSlot),
+  "Invalid registry transaction validity interval");
+  const state = ctx.spend.output;
+  check(!state.spent && state.height > 0 && state.height <= ctx.input.chain.tip.height - 3 &&
+    state.hasDatum && !state.hasReferenceScript && state.address === ctx.state.address,
+  "Registry requires a confirmed unspent state input");
+  checkedInput(ctx.input.seed, ctx.input.chain, ctx.requiredSigners);
+  checkedInput(ctx.input.collateral, ctx.input.chain, ctx.requiredSigners);
+  check(new Set([refKey(state.ref), refKey(ctx.input.seed.ref), refKey(ctx.input.collateral.ref)]).size === 3,
+    "Registry state, fee and collateral must differ");
+  return buildUnsignedPilot(ctx);
+}
+
 // Size a review quote without producing a signable body or evaluating an invalid placeholder on Preprod.
 export function quoteRevisionSpend(ctx: SpendContext) {
   const p = ctx.input.chain.parameters;

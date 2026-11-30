@@ -85,3 +85,8 @@ The simulated scenarios cover valid/superseded documents, suspension, rotation, 
 **Portable bundles are not independent chain receipts.** A self-contained checksum can be recomputed by anyone; `verifyPortableBundle` returns `UNKNOWN` for locally consistent evidence until it is independently checked against a pinned, authenticated Cardano trust root and current on-chain history. Use the Phase 2 live verifier for actual Preprod issuance/revision claims.
 
 The target is a public GitHub repository under Apache-2.0, basic documentation, and a 2–4 minute demo submitted by **15 December 2026**. Repository publication, the full LICENSE file, and project submission remain future work. All implementation and demonstration must use test networks and synthetic data. [Official UniHack page](https://www.coinceylon.com/unihack2026/)
+
+
+### Phase 3 candidate artifact reproduction
+
+Run `python3 tools/cardano/lifecycle_artifacts.py --aiken .toolchains/aiken-aarch64-apple-darwin/aiken --out .toolchains/p3-acceptance/reproduce` from the repository root (use an absolute Aiken path if needed). Compare the two JSON artifacts with the synthetic fixtures in `evidence/p3.1/`. The pinned Node test suite exercises actual compiled lifecycle scripts using synthetic transaction contexts and Scalus. It does not submit transactions or establish live deployment trust. New role provisioning is operator-controlled and separate from P2; no payment signatures or broadcast are permitted by this command.
