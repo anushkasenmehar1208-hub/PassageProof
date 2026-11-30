@@ -18,7 +18,8 @@
   },
   "dependencies": {
     "@meshsdk/core-cst": "1.9.1",
-    "@meshsdk/transaction": "1.9.1"
+    "@meshsdk/transaction": "1.9.1",
+    "pdfjs-dist": "6.5.438"
   },
   "overrides": {
     "ip-address": "10.7.6"
