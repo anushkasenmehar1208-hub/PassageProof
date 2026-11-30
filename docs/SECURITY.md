@@ -24,10 +24,13 @@ Assume a malicious recruiter, malicious issuer, hostile uploaded PDF, stolen web
 | Prompt injection or invented evidence | No model tools/credentials; treat text as data; strict output schema and exact citation checks | Injection and nonexistent-span evaluations; model uncertainty remains |
 | Data exfiltration through logs, URLs, cache, UI | Redaction, no body logging, private no-store responses, CSP, safe text rendering | Capture requests/logs/bundles; no sensitive fixtures in public repo |
 | Transaction substitution | Local signer checks header; wallet intent display; exact body hash revalidation | Altered output/change/fee/network/signers rejected |
+| Premature signed-transaction disclosure | Keep complete signed CBOR in the owner vault until separate broadcast approval; use local evaluators on signed bytes and send only unsigned equivalents to hosted evaluation RPCs | Inspect outbound RPC method and payload; a third party with complete signed bytes can submit them |
 | Provider failure or rollback | Confirmation depth, recorded chain checkpoint, reorg reconciliation, unknown status | Timeout, inclusion removal, stale-tip tests |
 | Midnight witness leakage or cosmetic proof | Local real prover; constrained witnesses; public transcript inspection; accepted transaction | Real positive and negative proofs; no simulator evidence accepted |
 
 ## Identity and authority policy
+
+A signed Cardano transaction is transferable: anyone holding its complete CBOR can submit it. Before separate broadcast approval, evaluation through a hosted provider must use the exact unsigned equivalent; local evaluators may inspect signed bytes. Keep the actual signed envelope in the protected vault, and record any signed-byte egress as an explicit risk. A hosted `evaluateTransaction` call is not a ledger submission, but a provider receiving signed bytes could retain or disclose them. The 27 November revision-2 signed evaluation did send signed CBOR to Koios Ogmios; its status and the separate approval gate are recorded in PROJECT_STATUS.md.
 
 Registry status describes PassageProof authorization, never official licensing. Every synthetic issuer displays “Demo issuer — no official identity verification.” Off-chain evidence review cannot automatically change that into a government endorsement.
 

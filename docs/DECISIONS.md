@@ -202,6 +202,14 @@ Freeze the synthetic revision-2 PDF and random opening in the local vault, deriv
 
 The verifier walks spent predecessors from the current singleton to the pinned first mint, under the immutable registry. Bound this walk to 256 distinct successor transactions. A historical signature and PDF can remain valid while the current-state result is superseded. New deployments and key-rotation history remain Phase 3.
 
+### ADR-025 — Bounded revision review time and fee reserve after expiry
+
+The locally signed revision-2 body expired before separate broadcast approval on 27 November 2026. For the fresh **unsigned** revision-2 candidate, use an explicitly bounded 7,200-slot review interval and reserve 320 bytes in the revision-spend fee calculation for complete payment-witness serialization. Keep bootstrap and first issuance on their existing 600/3,600-slot choices and 220-byte reserve. This is a transaction-construction choice: the fixed document header, detached Ed25519 signature, datum/redeemer wire formats, scripts, registry and NFT are unchanged. The longer interval does not waive fresh-input or expiry checks at signing or broadcast, and the larger fee reserve is checked against actual tagged and untagged complete CBOR. Reject 7,201 slots and unsupported intervals; test no change to mint/issue fees and re-evaluate the exact new body in Scalus, Aiken and live Preprod Ogmios. New payment signatures and a separate broadcast approval are mandatory because the body bytes differ from the expired candidate.
+
+### ADR-026 — Keep signed CBOR out of hosted evaluation before broadcast approval
+
+The exact revision-2 signed CBOR was sent to public Koios Ogmios `evaluateTransaction` on 27 November 2026. That RPC is evaluation, not submission, and no `submitTransaction` call was made, but a hosted provider receiving a complete signed envelope could retain and submit it. This egress weakens the practical separation between local signing and owner-controlled broadcast. For subsequent reviews, evaluate the exact unsigned equivalent with the hosted provider and inspect the signed envelope using local Aiken/CBOR/signature tools. Record the payload and method of any provider call. A fresh chain-status check remains mandatory before separately approved broadcast. This process correction does not change the approved transaction body, cryptographic protocol or current owner authorization.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

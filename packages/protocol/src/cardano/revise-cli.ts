@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { commitment, freshOpening, parseWire, sha256 } from "../encoding.js";
 import { decodeManifest } from "../manifest.js";
 import { replaySpend } from "./aiken-replay.js";
+import { REVISION_OWNER_REVIEW_VALIDITY_SLOTS } from "./bootstrap.js";
 import { localDocument, readLocal, revisionFiles } from "./demo-vault.js";
 import { applyDocumentScripts } from "./issue.js";
 import { parseRef, PreprodProvider } from "./preprod.js";
@@ -159,7 +160,7 @@ async function main() {
       requiredPaymentCredentials: plan.signers };
     if (command === "prepare") {
       const review = { ...common, status: "DETACHED_SIGNATURE_REQUIRED", quote: quoteRevision2(input, plan),
-        bodyHash: null, expiry: null, plannedValiditySlots: 3600,
+        bodyHash: null, expiry: null, plannedValiditySlots: REVISION_OWNER_REVIEW_VALIDITY_SLOTS,
         authorization: "One Ed25519 signature using the existing issuer-document key over the raw 32-byte header digest." };
       const path = join(files.vault, `revision-2.signing-review.${input.chain.tip.slot}.json`);
       if (existsSync(path)) {
@@ -173,7 +174,7 @@ async function main() {
     const proof = parseWire(readLocal(proofFile, 4096, true));
     require(Object.keys(proof).length === 3 && proof.digest === plan.headerDigest && proof.publicKey === plan.documentKey &&
       typeof proof.signature === "string", "Detached proof does not match the reviewed request");
-    const tx = await buildUnsignedRevision2(input, plan.fields.commitment, proof.signature, 3600);
+    const tx = await buildUnsignedRevision2(input, plan.fields.commitment, proof.signature, REVISION_OWNER_REVIEW_VALIDITY_SLOTS);
     checkLocalDocument(local, plan.fields.commitment, [tx.cbor]);
     const [nodeExecution, aikenExecution] = await Promise.all([
       provider.evaluateUnsignedPilot(tx.cbor, "spend", tx.redeemerIndex),

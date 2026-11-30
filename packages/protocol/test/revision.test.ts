@@ -97,6 +97,21 @@ test("the spend pointer selects output #0 when state and fee inputs share a tran
   assert.equal(deserializeTx(result.cbor).body().inputs().values()[0]?.index(), 0n);
 });
 
+test("two-hour revision review stays bounded and funds both complete payment witnesses", async () => {
+  const c = context();
+  c.validity.expirySlotExclusive = c.validity.startSlot + 7200;
+  const result = await buildUnsignedRevisionSpend(c);
+  assert.equal(deserializeTx(result.cbor).body().ttl(), c.validity.expirySlotExclusive);
+  assert.equal(result.estimatedSignedBytes, result.unsignedBytes + 320);
+  const p = c.input.chain.parameters;
+  const taggedSignedBytes = result.unsignedBytes + 207;
+  const executionFee = Math.ceil(p.memoryPrice * result.budget.mem + p.stepsPrice * result.budget.steps);
+  const taggedMinimum = p.feeFixed + p.feePerByte * taggedSignedBytes + executionFee;
+  assert(BigInt(result.fee) - BigInt(taggedMinimum) >= 4_000n);
+  c.validity.expirySlotExclusive += 1;
+  await assert.rejects(buildUnsignedRevisionSpend(c), /validity interval/);
+});
+
 const changeDatum = (c: ReturnType<typeof context>, change: Partial<DocumentDatum>) => {
   c.datum = encodeDocumentDatum({ ...decodeDocumentDatum(Buffer.from(c.datum, "hex")), ...change }).toString("hex");
 };

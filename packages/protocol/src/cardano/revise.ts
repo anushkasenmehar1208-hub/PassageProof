@@ -3,7 +3,7 @@ import { getUtxoMinLovelace } from "@meshsdk/transaction";
 import { hex } from "../encoding.js";
 import { verifyDigest } from "../signature.js";
 import { decodeDocumentDatum, decodeRegistryDatum, encodeRedeemer } from "../state-codec.js";
-import { buildUnsignedRevisionSpend, checkedInput, OWNER_REVIEW_VALIDITY_SLOTS, quoteRevisionSpend } from "./bootstrap.js";
+import { buildUnsignedRevisionSpend, checkedInput, OWNER_REVIEW_VALIDITY_SLOTS, REVISION_OWNER_REVIEW_VALIDITY_SLOTS, quoteRevisionSpend } from "./bootstrap.js";
 import { applyDocumentScripts } from "./issue.js";
 import { type AssetOutput, type ChainOutput, type Snapshot, type TxRef } from "./preprod.js";
 import { prepareSuccessor } from "./revision-state.js";
@@ -71,7 +71,7 @@ export function prepareRevision2(input: RevisionRequest, commitment: string, now
 }
 
 function spendContext(input: RevisionRequest, plan: ReturnType<typeof prepareRevision2>, signature: string, slots: number) {
-  check(slots === 600 || slots === OWNER_REVIEW_VALIDITY_SLOTS, "Unsupported revision validity window");
+  check([600, OWNER_REVIEW_VALIDITY_SLOTS, REVISION_OWNER_REVIEW_VALIDITY_SLOTS].includes(slots), "Unsupported revision validity window");
   const startSlot = input.chain.tip.slot;
   const expirySlotExclusive = startSlot + slots;
   return {
@@ -85,7 +85,7 @@ function spendContext(input: RevisionRequest, plan: ReturnType<typeof prepareRev
 }
 
 export function quoteRevision2(input: RevisionRequest, plan: ReturnType<typeof prepareRevision2>) {
-  return quoteRevisionSpend(spendContext(input, plan, "00".repeat(64), OWNER_REVIEW_VALIDITY_SLOTS));
+  return quoteRevisionSpend(spendContext(input, plan, "00".repeat(64), REVISION_OWNER_REVIEW_VALIDITY_SLOTS));
 }
 
 export async function buildUnsignedRevision2(input: RevisionRequest, commitment: string, signature: string, slots = 600) {

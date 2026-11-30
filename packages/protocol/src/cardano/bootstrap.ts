@@ -12,10 +12,12 @@ import { parseRef, type ChainOutput, type Execution, type PreprodParameters, typ
 
 const BLUEPRINT_SHA256 = "ba7893d056d40bf5718e4326d261af771669bc0dd1ce7b57709ec79cbc803cda";
 const SIGNING_SIZE_RESERVE = 220; // Two Shelley vkey witnesses plus CBOR framing.
+const REVISION_SIGNING_SIZE_RESERVE = 320; // Extra headroom for the separately reviewed revision spend.
 const PRICE_SCALE = 10n ** 12n;
 const TESTNET = 0;
 const DEFAULT_VALIDITY_SLOTS = 600;
 export const OWNER_REVIEW_VALIDITY_SLOTS = 3600;
+export const REVISION_OWNER_REVIEW_VALIDITY_SLOTS = 7200;
 
 type Applied = { single: string; mesh: string; hash: string; address: string };
 export type BootstrapParameters = {
@@ -196,10 +198,14 @@ function serialize(ctx: PilotContext, fee: bigint, budget: Execution): string {
   return new Transaction(body, serialized.witnessSet()).toCbor();
 }
 
-function minimumFee(cbor: string, p: PreprodParameters, budget: Execution): bigint {
+function signingReserve(ctx: PilotContext): number {
+  return "spend" in ctx ? REVISION_SIGNING_SIZE_RESERVE : SIGNING_SIZE_RESERVE;
+}
+
+function minimumFee(cbor: string, p: PreprodParameters, budget: Execution, reserveBytes: number): bigint {
   const executionFee = ceil(rationalPrice(p.memoryPrice) * BigInt(budget.mem) +
     rationalPrice(p.stepsPrice) * BigInt(budget.steps), PRICE_SCALE);
-  return BigInt(p.feeFixed) + BigInt(p.feePerByte) * BigInt(cbor.length / 2 + SIGNING_SIZE_RESERVE) + executionFee;
+  return BigInt(p.feeFixed) + BigInt(p.feePerByte) * BigInt(cbor.length / 2 + reserveBytes) + executionFee;
 }
 
 function inspect(ctx: PilotContext, cbor: string, fee: bigint, budget: Execution) {
@@ -256,8 +262,8 @@ function inspect(ctx: PilotContext, cbor: string, fee: bigint, budget: Execution
     (160n + BigInt(output.toCbor().length / 2)) * BigInt(chain.parameters.coinsPerByte)) &&
     returned.amount().coin() >= (160n + BigInt(returned.toCbor().length / 2)) * BigInt(chain.parameters.coinsPerByte) &&
     state.amount().toCbor().length / 2 <= chain.parameters.maxValueSize, "Output fails min ADA or value size checks");
-  const estimatedSignedBytes = cbor.length / 2 + SIGNING_SIZE_RESERVE;
-  check(body.fee() === fee && fee >= minimumFee(cbor, chain.parameters, budget) &&
+  const estimatedSignedBytes = cbor.length / 2 + signingReserve(ctx);
+  check(body.fee() === fee && fee >= minimumFee(cbor, chain.parameters, budget, signingReserve(ctx)) &&
     estimatedSignedBytes <= chain.parameters.maxTxSize, "Insufficient fee or transaction exceeds size limit");
   return { unsignedCborSha256: digest(Buffer.from(cbor, "hex")), bodyHash: body.hash().toString(),
     unsignedBytes: cbor.length / 2, estimatedSignedBytes, fee: fee.toString(),
@@ -305,7 +311,7 @@ export async function buildUnsignedRevisionSpend(ctx: SpendContext) {
   check(ctx.minimum >= ctx.spend.output.lovelace && ctx.reference, "Revision must preserve the deposit and reference the registry");
   const { startSlot, expirySlotExclusive } = ctx.validity;
   check(Number.isSafeInteger(startSlot) && Number.isSafeInteger(expirySlotExclusive) && startSlot >= 0 &&
-    [DEFAULT_VALIDITY_SLOTS, OWNER_REVIEW_VALIDITY_SLOTS].includes(expirySlotExclusive - startSlot),
+    [DEFAULT_VALIDITY_SLOTS, OWNER_REVIEW_VALIDITY_SLOTS, REVISION_OWNER_REVIEW_VALIDITY_SLOTS].includes(expirySlotExclusive - startSlot),
   "Invalid revision transaction validity interval");
   const states = [ctx.spend.output, ctx.reference.output];
   check(states.every(state => !state.spent && state.height > 0 && state.height <= ctx.input.chain.tip.height - 3 &&
@@ -320,11 +326,11 @@ export function quoteRevisionSpend(ctx: SpendContext) {
   let fee = BigInt(p.feeFixed);
   for (let iteration = 0; iteration < 8; iteration++) {
     const cbor = serialize(ctx, fee, budget);
-    const minimum = minimumFee(cbor, p, budget);
+    const minimum = minimumFee(cbor, p, budget, signingReserve(ctx));
     if (fee >= minimum) {
       const decoded = inspect(ctx, cbor, fee, budget);
       return { feeCeilingLovelace: fee.toString(), taggedSignedBytes: decoded.unsignedBytes + 207,
-        untaggedSignedBytes: decoded.unsignedBytes + 204, reserveBytes: SIGNING_SIZE_RESERVE,
+        untaggedSignedBytes: decoded.unsignedBytes + 204, reserveBytes: signingReserve(ctx),
         stateLovelace: decoded.stateLovelace, changeAtQuotedFee: decoded.changeLovelace,
         collateralAtRiskAtQuotedFee: decoded.collateralLovelaceAtRisk,
         collateralReturnAtQuotedFee: decoded.collateralReturn, quotedBudget: budget };
@@ -345,7 +351,7 @@ async function buildUnsignedPilot(ctx: PilotContext) {
       "Invalid local execution units");
     const required = { mem: Math.ceil(used.mem * 1.1), steps: Math.ceil(used.steps * 1.1) };
     check(required.mem <= p.maxMemory && required.steps <= p.maxSteps, "Mint exceeds maximum execution budget");
-    const nextFee = minimumFee(cbor, p, required);
+    const nextFee = minimumFee(cbor, p, required, signingReserve(ctx));
     if (fee >= nextFee && budget.mem === required.mem && budget.steps === required.steps) {
       const decoded = inspect(ctx, cbor, fee, budget);
       check(index === decoded.redeemerIndex, "Local evaluator returned the wrong redeemer index");
