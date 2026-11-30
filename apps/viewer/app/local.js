@@ -42,11 +42,52 @@ export async function inspectBundle(bundle,pdfFile){
 }
 const str=(s,n=1000)=>typeof s==="string"&&s.length<=n;
 export function inspectReport(r){
- ensure(r?.schemaVersion==="1"&&["complete","partial","needs_manual_review","failed"].includes(r.status)&&Array.isArray(r.findings)&&r.findings.length<=30&&Array.isArray(r.inputVersionIds)&&r.inputVersionIds.length===2&&r.inputVersionIds.every(x=>str(x,128))&&Array.isArray(r.inputDigests)&&r.inputDigests.length===2,"Unsupported comparison report");
+ ensure(r?.schemaVersion==="1"&&["complete","partial","needs_manual_review","failed"].includes(r.status)&&Array.isArray(r.findings)&&r.findings.length<=30&&Array.isArray(r.inputVersionIds)&&r.inputVersionIds.length===2&&r.inputVersionIds.every(x=>str(x,128))&&Array.isArray(r.inputDigests)&&r.inputDigests.length===2&&r.inputDigests.every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x))&&r.inputVersionIds[0]!==r.inputVersionIds[1],"Unsupported comparison report");
  const safe=r.findings.map(f=>{
   ensure(["salary","fee","employer"].includes(f.category)&&["changed","uncertain"].includes(f.change)&&["high","medium","low"].includes(f.reviewPriority)&&str(f.explanation,1000)&&["deterministic","model_assisted"].includes(f.method),"Malformed finding");
-  const spans=(list,side)=>{ensure(Array.isArray(list)&&list.length<=64,"Too many spans");return list.map(s=>{ensure(s.documentId===r.inputVersionIds[side]&&s.privateFileDigest===r.inputDigests[side]&&Number.isInteger(s.pageNumber)&&s.pageNumber>=1&&s.pageNumber<=20&&Number.isInteger(s.startCodePoint)&&Number.isInteger(s.endCodePoint)&&s.startCodePoint>=0&&s.endCodePoint<=100000&&str(s.exactQuote,10000)&&Array.from(s.exactQuote).length===s.endCodePoint-s.startCodePoint,"Invalid report evidence");return {pageNumber:s.pageNumber,exactQuote:s.exactQuote}})};
+  const spans=(list,side)=>{ensure(Array.isArray(list)&&list.length<=64,"Too many spans");return list.map(s=>{ensure(s.documentId===r.inputVersionIds[side]&&s.privateFileDigest===r.inputDigests[side]&&Number.isInteger(s.pageNumber)&&s.pageNumber>=1&&s.pageNumber<=20&&Number.isInteger(s.startCodePoint)&&Number.isInteger(s.endCodePoint)&&s.startCodePoint>=0&&s.endCodePoint>s.startCodePoint&&s.endCodePoint<=100000&&str(s.exactQuote,10000)&&Array.from(s.exactQuote).length===s.endCodePoint-s.startCodePoint,"Invalid report evidence");return {pageNumber:s.pageNumber,exactQuote:s.exactQuote}})};
   return {category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence:spans(f.beforeEvidence,0),afterEvidence:spans(f.afterEvidence,1),method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
  });
  return {status:r.status,findings:safe,modelRunStatus:["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus)?r.modelRunStatus:"unknown"};
+}
+
+
+// Browser validates the fixed public response and freshness independently of local bundle state.
+const pilotDeployment="ed2cbdc192630d90f826ef9e43158a7a1f79bece28a78ea43f0fc263a2c0edeb";
+const pilotRegistry="91c578f53ddf663ea37b9e0f8ae0a20053e1e5353f2aa031383e81b65b861696#0";
+const pilotIssue="74cca76fec6bb3aca09d45174635f3f90442b7fde30c2a4767b637782ee343be#0";
+const pilotRevision="95c9becab676b28cc53b529affaffaee2749bdca19b9197907c22cceaea90212#0";
+export function publicFresh(r,now=Date.now()){
+ return r?.status==="CONFIRMED"&&Number.isSafeInteger(r.tip?.time)&&Number.isSafeInteger(r.tip?.slot)&&r.tip.time===1655683200+r.tip.slot&&now/1000-r.tip.time>=-15&&now/1000-r.tip.time<=120;
+}
+export function inspectPublicPilot(r,revision,now=Date.now()){
+ if(r?.status!=="CONFIRMED")return {status:"UNKNOWN",reason:"Current public chain evidence unavailable or rejected."};
+ const d=r.document,g=r.registry,hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x),ref=x=>typeof x==="string"&&/^[a-f0-9]{64}#0$/.test(x);
+ if(r.scope!=="P2_PINNED_PILOT_PUBLIC_ONLY"||r.schemaVersion!==1||r.requestedRevision!==revision||r.network!=="Cardano Preprod"||r.provider!=="Koios"||r.fileMatch!=="unavailable"||r.identity!=="demo_only"||r.deploymentId!==pilotDeployment||g?.ref!==pilotRegistry||g.status!=="active"||g.epoch!=="0"||!hash(g.documentPublicKey)||!publicFresh(r,now)||!hash(r.tip.hash)||!Number.isSafeInteger(r.tip.height)||r.tip.height<1||d?.revision!==String(revision)||d.ref!==(revision===1?pilotIssue:pilotRevision)||!Number.isSafeInteger(d.depth)||d.depth<3||!ref(d.currentRef)||!/^([1-9][0-9]{0,18})$/.test(d.currentRevision)||BigInt(d.currentRevision)<BigInt(d.revision)||d.revisionStatus!==(d.currentRevision===d.revision?"current":"superseded")||(d.revisionStatus==="current"&&d.currentRef!==d.ref)||!hash(d.commitment)||!hash(d.headerDigest)||typeof d.policy!=="string"||!/^[a-f0-9]{56}$/.test(d.policy)||!hash(d.name))return {status:"UNKNOWN",reason:"Public evidence was stale, malformed or outside the pinned pilot."};
+ return r;
+}
+
+// Private opening proof for the fixed synthetic P2 pilot. This object never enters a request.
+export async function inspectPilotDisclosure(proof,file,observation){
+ try{
+  if(!publicFresh(observation))return "Unknown: public observation unavailable or expired.";
+  const d=observation.document;
+  ensure(proof&&Object.keys(proof).sort().join(",")==="anchor,canonicalMetadataBase64,deploymentId,openingHex,revision,schema,warning"&&proof.schema==="passageproof-pilot-disclosure-v1"&&proof.warning==="PRIVATE_OPENING_DO_NOT_PUBLISH"&&proof.deploymentId===observation.deploymentId&&proof.revision===d.revision&&proof.anchor===d.ref,"Wrong proof or revision");
+  ensure(file&&file.size>0&&file.size<=10*1024*1024,"Unsupported file");
+  const data=new Uint8Array(await file.arrayBuffer());
+  let opening,meta,preimage;
+  try{
+   ensure(dec.decode(data.slice(0,5))==="%PDF-","Unsupported PDF");
+   meta=b64(proof.canonicalMetadataBase64,4096);
+   const m=JSON.parse(dec.decode(meta));
+   ensure(Object.keys(m).sort().join(",")==="byteLength,claimedIssuedAt,documentType,mediaType,schemaVersion"&&m.byteLength===String(data.length)&&m.schemaVersion==="1"&&m.mediaType==="application/pdf"&&["offer","contract","fee_receipt"].includes(m.documentType),"Metadata/file mismatch");
+   ensure(m.claimedIssuedAt===null||(typeof m.claimedIssuedAt==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(m.claimedIssuedAt)&&!m.claimedIssuedAt.startsWith("0000")&&new Date(m.claimedIssuedAt).toISOString()===m.claimedIssuedAt),"Invalid metadata time");
+   ensure(JSON.stringify({byteLength:m.byteLength,claimedIssuedAt:m.claimedIssuedAt,documentType:m.documentType,mediaType:m.mediaType,schemaVersion:m.schemaVersion})===dec.decode(meta),"Noncanonical metadata");
+   opening=bytes(proof.openingHex,32);
+   preimage=join(enc.encode("PassageProof:commit:v1\0"),opening,await sha(data),await sha(meta));
+   const actual=hex(await sha(preimage));
+   if(!publicFresh(observation))return "Unknown: public observation expired during local check.";
+   return actual===d.commitment?"Matches confirmed pilot revision "+d.revision:"Does not match confirmed pilot commitment.";
+  }finally{data.fill(0);opening?.fill(0);meta?.fill(0);preimage?.fill(0)}
+ }catch{return "Does not match or unsupported private proof/PDF."}
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
-import {readFileSync,existsSync} from "node:fs";
+import {readFileSync,existsSync,mkdirSync} from "node:fs";
+mkdirSync(".toolchains",{recursive:true});
 import {homedir} from "node:os";
 import {join} from "node:path";
 import {createVerificationBundle} from "../../dist/src/storage/bundle.js";
@@ -20,6 +21,9 @@ try{
  const page=await ctx.newPage(),external=[],writes=[],errors=[];
  page.on("request",r=>{if(!r.url().startsWith("http://127.0.0.1:4317/"))external.push(r.url());if(r.method()!=="GET")writes.push(r.method())});
  page.on("pageerror",e=>errors.push(e.message));
+ const publicCalls=[];page.on("request",r=>{if(r.url().includes("/api/public/pilot/"))publicCalls.push({url:r.url(),method:r.method(),data:r.postData()})});
+ const getPilot=()=>page.getByRole("button",{name:"Check live pilot"});
+ const choosePilot=rev=>page.locator("#pilot-revision").selectOption(String(rev));
  await page.goto("http://127.0.0.1:4317");await page.getByRole("button",{name:"Explore synthetic example"}).waitFor();
  await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement.textContent),"Skip to content");
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=360));
@@ -35,6 +39,51 @@ try{
  await page.locator("#pdf").setInputFiles({name:"altered.pdf",mimeType:"application/pdf",buffer:fx.pdf2});
  await page.getByRole("button",{name:"Inspect locally"}).click();
  await page.getByText(/Does not match/).waitFor();
+ // Exercise actual public-only read through the production browser.
+ const liveR2=page.waitForResponse(r=>r.url().endsWith("/api/public/pilot/2"));
+ await getPilot().click();
+ const receipt2=await (await liveR2).json();
+ await page.getByText(/Confirmed public history • Current revision/).waitFor({timeout:35000});
+ assert(await page.getByText("Not checked by this request",{exact:true}).isVisible());
+ assert(await page.getByText(/Does not match/).isVisible());
+ if(process.env.PP_TEST_REAL_PRIVATE_PILOT==="1"){
+  const {privatePilotDisclosure}=await import("./pilot-disclosure.mjs");
+  const {proof,pdf}=privatePilotDisclosure(2,receipt2);
+  try{
+   await page.locator("#pilot-pdf").setInputFiles({name:"pilot-synthetic.pdf",mimeType:"application/pdf",buffer:pdf});
+   await page.locator("#pilot-proof").setInputFiles({name:"private-synthetic.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(proof))});
+   await page.getByRole("button",{name:"Match selected pilot PDF"}).click();
+   await page.getByText("Matches confirmed pilot revision 2",{exact:true}).waitFor();
+   const altered=Buffer.from(pdf);altered[altered.length-2]^=1;
+   await page.locator("#pilot-pdf").setInputFiles({name:"modified-synthetic.pdf",mimeType:"application/pdf",buffer:altered});
+   await page.getByRole("button",{name:"Match selected pilot PDF"}).click();
+   await page.getByText("Does not match confirmed pilot commitment.",{exact:true}).waitFor();
+   altered.fill(0);
+   await page.locator("#pilot-pdf").setInputFiles({name:"pilot-synthetic.pdf",mimeType:"application/pdf",buffer:pdf});
+   const wrong={...proof,revision:"1"};
+   await page.locator("#pilot-proof").setInputFiles({name:"wrong-revision.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(wrong))});
+   await page.getByRole("button",{name:"Match selected pilot PDF"}).click();
+   await page.getByText("Does not match or unsupported private proof/PDF.",{exact:true}).waitFor();
+   console.log("PASS: actual synthetic P2 PDF matched live confirmed commitment in browser; changed byte and wrong revision rejected; no private proof persisted or logged by application.");
+  }finally{pdf.fill(0)}
+ }
+ const liveR1=page.waitForResponse(r=>r.url().endsWith("/api/public/pilot/1"));
+ await choosePilot(1);await getPilot().click();
+ const receipt1=await (await liveR1).json();
+ await page.getByText(/Confirmed public history • Superseded revision/).waitFor({timeout:35000});
+ // Reject provider outage and stale responses rather than retain a green verdict.
+ await page.route("**/api/public/pilot/1",r=>r.fulfill({status:503,contentType:"application/json",body:JSON.stringify({status:"UNKNOWN"})}));
+ await getPilot().click();await page.getByText(/Unknown: Current public chain evidence/).waitFor();
+ await page.unroute("**/api/public/pilot/1");
+ const recorded=structuredClone(receipt1);
+ recorded.tip.time-=300;recorded.tip.slot-=300;
+ await page.route("**/api/public/pilot/1",r=>r.fulfill({contentType:"application/json",body:JSON.stringify(recorded)}));
+ await getPilot().click();await page.getByText(/Unknown: Public evidence was stale/).waitFor();
+ await page.unroute("**/api/public/pilot/1");
+ await page.route("**/api/public/pilot/1",r=>r.abort("failed"));
+ await getPilot().click();await page.getByText(/Unknown: Public verifier offline/).waitFor();
+ await page.unroute("**/api/public/pilot/1");
+ assert(publicCalls.every(c=>/^http:\/\/127\.0\.0\.1:4317\/api\/public\/pilot\/[12]$/.test(c.url)&&c.method==="GET"&&c.data===null));
  await page.getByRole("button",{name:"02 Review comparison"}).click();
  const a=extractPdf(syntheticPdf(["Employer: Northstar Ltd","Salary: USD 1200 per month","Agreed fee: USD 100 total"])),b=extractPdf(syntheticPdf(["Employer: Northstar Ltd","Salary: USD 900 per month","Agreed fee: USD 100 total"]));
  const report=compareDocuments(a,b);
@@ -50,5 +99,11 @@ try{
  await page.getByRole("button",{name:"Clear session"}).click();assert.equal(await page.locator("blockquote").filter({hasText:"Salary: USD 900 per month"}).count(),0);
  const storage=await page.evaluate(async()=>({local:localStorage.length,session:sessionStorage.length,idb:(await indexedDB.databases()).length,sw:(await navigator.serviceWorker.getRegistrations()).length}));
  assert.deepEqual(storage,{local:0,session:0,idb:0,sw:0});assert.deepEqual(external,[]);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
- console.log("PASS: Chromium 360px, keyboard, local commitment/signature, altered PDF, unknown chain status, comparison import/export consent, reset, no external requests or browser persistence.");
+ const endpoints=await Promise.all([
+ fetch("http://127.0.0.1:4317/api/public/pilot/1?document=PRIVATE_CANARY"),
+ fetch("http://127.0.0.1:4317/api/public/pilot/3"),
+ fetch("http://127.0.0.1:4317/api/public/pilot/1",{method:"POST",body:"PRIVATE_CANARY"}),
+ fetch("http://127.0.0.1:4317/api/public/pilot/1",{headers:{origin:"https://example.com"}})
+ ]);assert(endpoints.every(x=>x.status>=400));
+ console.log("PASS: Chromium 360px, keyboard, local commitment/signature, altered PDF, live P2 current/superseded, stale/offline/503 unknown, public request guard, comparison import/export consent, reset, no external browser requests or persistence.");
 }finally{await browser?.close();server.kill()}

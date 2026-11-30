@@ -206,8 +206,8 @@ export function checkLocalDocument(local: LocalDocument, expectedCommitment: str
   }
 }
 
-export async function verifyFirstIssue(reader: Reader, blueprint: Uint8Array,
-  loadDocument: (headerDigest: string) => LocalDocument, now: () => number = Date.now, requestedRevision = 1n): Promise<Result> {
+async function verifyPilot(reader: Reader, blueprint: Uint8Array,
+  loadDocument: ((headerDigest: string) => LocalDocument) | null, now: () => number, requestedRevision: bigint): Promise<Result> {
   let unavailable = "Preprod history, singleton state or pinned deployment evidence is unavailable or malformed.";
   try {
     const root = firstIssue;
@@ -270,18 +270,20 @@ export async function verifyFirstIssue(reader: Reader, blueprint: Uint8Array,
     const selected = chain.find(anchor => anchor.state.revision === requestedRevision);
     need(selected, "Requested revision has no confirmed anchor");
     const historical = selected !== head;
-    unavailable = "Local PDF or encrypted opening is unavailable, malformed or failed authentication.";
-    const local = loadDocument(selected.state.headerDigest);
-    try {
-      checkLocalDocument(local, selected.state.commitment, [bootstrap.cbor, ...chain.map(a => a.history.cbor)]);
-    } finally {
-      local.opening.fill(0);
-      local.canonicalMetadata.fill(0);
+    if (loadDocument) {
+      unavailable = "Local PDF or encrypted opening is unavailable, malformed or failed authentication.";
+      const local = loadDocument(selected.state.headerDigest);
+      try {
+        checkLocalDocument(local, selected.state.commitment, [bootstrap.cbor, ...chain.map(a => a.history.cbor)]);
+      } finally {
+        local.opening.fill(0);
+        local.canonicalMetadata.fill(0);
+      }
     }
     checkTip(after, now());
     const revision = selected.state;
     const anchor = selected.history;
-    return { result: "VALID", reason: historical ? "The local PDF matches a historically authorized, superseded revision." :
+    return { result: "VALID", reason: !loadDocument ? "Pinned pilot chain history confirmed; no local file was checked." : historical ? "The local PDF matches a historically authorized, superseded revision." :
       "The local PDF matches the current revision authorized by the PassageProof demo registry.",
       evidence: { network: "Cardano Preprod", provider: "Koios", tip: after, registry: {
         ref: `${bootstrap.hash}#0`, block: bootstrap.block, slot: bootstrap.slot, depth: Math.min(before.height - bootstrap.height, bootstrap.depth),
@@ -294,9 +296,33 @@ export async function verifyFirstIssue(reader: Reader, blueprint: Uint8Array,
         currentRef: `${head.history.hash}#0`, currentRevision: head.state.revision.toString(),
         lineage: chain.map(a => ({ ref: `${a.history.hash}#0`, headerDigest: a.state.headerDigest, previousHeaderDigest: a.state.previousHeaderDigest })),
       }, verified: ["bootstrap and mint history", "singleton registry and document", "enrollment proof", "issuer and governance witnesses",
-        "issuer-document signature", "local PDF commitment", "no confidential document fields in mint envelopes"] } };
+        "issuer-document signature", ...(loadDocument ? ["local PDF commitment", "no confidential document fields in mint envelopes"] : [])] } };
   } catch (error) {
     if (error instanceof VerificationError) return { result: error.verdict, reason: error.message };
     return { result: "UNKNOWN", reason: unavailable };
   }
+}
+
+
+// Preserve the original file-verification API: never produce a VALID file result without a local document.
+export async function verifyFirstIssue(reader: Reader, blueprint: Uint8Array,
+  loadDocument: (headerDigest: string) => LocalDocument, now: () => number = Date.now, requestedRevision = 1n): Promise<Result> {
+  if(typeof loadDocument!=="function")return {result:"UNKNOWN",reason:"Local document loader required"};
+  return verifyPilot(reader,blueprint,loadDocument,now,requestedRevision);
+}
+
+// Public-only read of this independently pinned P2 pilot. No file, opening or private key access.
+// CONFIRMED is deliberately a different verdict from VALID (local file matched).
+export async function verifyPublicPilot(reader: Reader, blueprint: Uint8Array, requestedRevision: 1|2, now:()=>number=Date.now) {
+  if(requestedRevision!==1&&requestedRevision!==2)throw Error("Unsupported pilot revision");
+  const r=await verifyPilot(reader,blueprint,null,now,BigInt(requestedRevision));
+  const base={schemaVersion:1,scope:"P2_PINNED_PILOT_PUBLIC_ONLY",network:"Cardano Preprod",provider:"Koios",requestedRevision,
+    fileMatch:"unavailable",identity:"demo_only",checkedAt:new Date(now()).toISOString()};
+  if(r.result!=="VALID")return {...base,status:r.result,reason:r.reason};
+  const e=r.evidence as {tip:VerificationTip;registry:{ref:string;status:string;epoch:string;documentPublicKey:string};document:{ref:string;revision:string;revisionStatus:string;currentRef:string;currentRevision:string;depth:number;policy:string;name:string;commitment:string;headerDigest:string;lineage:Array<{ref:string;headerDigest:string;previousHeaderDigest:string}>}};
+  return {...base,status:"CONFIRMED" as const,reason:"Pinned pilot history and issuer signature authenticated against fresh provider evidence. No PDF or official identity was checked.",
+    deploymentId:firstIssue.deploymentId,tip:{hash:e.tip.hash,height:e.tip.height,slot:e.tip.slot,time:e.tip.time},
+    registry:{ref:e.registry.ref,status:e.registry.status,epoch:e.registry.epoch,documentPublicKey:e.registry.documentPublicKey},
+    document:{ref:e.document.ref,revision:e.document.revision,revisionStatus:e.document.revisionStatus,currentRef:e.document.currentRef,currentRevision:e.document.currentRevision,
+      depth:e.document.depth,policy:e.document.policy,name:e.document.name,commitment:e.document.commitment,headerDigest:e.document.headerDigest,lineage:e.document.lineage}};
 }

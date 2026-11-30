@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { deserializeTx } from "@meshsdk/core-cst";
 import { commitment } from "../src/encoding.js";
 import { PreprodProvider, type MintHistory } from "../src/cardano/preprod.js";
-import { checkLocalDocument, firstIssue, verifyFirstIssue } from "../src/cardano/verify-first-issue.js";
+import { checkLocalDocument, firstIssue, verifyFirstIssue, verifyPublicPilot } from "../src/cardano/verify-first-issue.js";
 
 type AssetRow = {
   tx_hash: string; tx_index: number; address: string; inline_datum: { bytes: string };
@@ -138,4 +138,15 @@ test("reject a modified PDF, altered opening or confidential commitment opening 
   assert.throws(() => checkLocalDocument({ ...local, pdf: pdf.subarray(1) }, digest, []), /length differs/);
   assert.throws(() => checkLocalDocument({ ...local, opening: Buffer.alloc(32, 16) }, digest, []), /does not match/);
   assert.throws(() => checkLocalDocument(local, digest, [opening.toString("hex")]), /Private document material/);
+});
+
+
+test("public pilot verification is separately typed and never claims a private file match",async()=>{
+  const now=()=>original.tip.block_time*1000;
+  const r=await verifyPublicPilot(provider(original),blueprint,1,now);
+  assert.equal(r.status,"CONFIRMED");assert.equal(r.fileMatch,"unavailable");
+  assert.equal(r.scope,"P2_PINNED_PILOT_PUBLIC_ONLY");
+  assert(!JSON.stringify(r).includes("local PDF commitment"));
+  assert.equal((await verifyPublicPilot(provider(original,{tx_cbor:[]}),blueprint,1,now)).status,"UNKNOWN");
+  assert.equal((await verifyPublicPilot(provider(original),blueprint,1,()=>now()+121000)).status,"UNKNOWN");
 });
