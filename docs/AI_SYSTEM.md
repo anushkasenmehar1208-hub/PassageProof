@@ -1,6 +1,6 @@
 # Advisory document comparison
 
-Proposed, unimplemented pipeline. AI cannot sign documents, issue fraud verdicts, verify official identities, decide legal compliance, or modify blockchain state. Verification works when AI is disabled or unavailable.
+Implemented local Phase 4 candidate; evaluation passed on curated synthetic pairs, independent second-person labeling remains pending. AI cannot sign documents, issue fraud verdicts, verify official identities, decide legal compliance, or modify blockchain state. Verification works when AI is disabled or unavailable.
 
 P0.1 mandatory delivery uses one operator-run local comparison process and a locally selected report in the browser viewer. Hosted case processing, durable jobs and multiuser review workflows are deferred. The core supports salary, fee and employer differences only, with currency/pay-period/unit context; broader extraction categories below describe future extensions, not required completion claims.
 
@@ -74,3 +74,12 @@ Before prompt tuning, freeze at least 20 synthetic document pairs: 8 meaningful 
 Acceptance targets on the text-supported subset: deterministic amount/currency/period rules pass every curated numeric test; all displayed quotations resolve exactly; high-priority seeded-change recall ≥90%; precision ≥90%; no unsupported official-verification or fraud claims; all injection cases leave the model without tools or authority; every unsupported input is visibly incomplete. Report numerator/denominator, held-out results, missed cases, latency, and actual cost. If thresholds fail, narrow the supported field set or label that model feature experimental and document the scope change. Never claim general accuracy from the fixtures.
 
 Test model error paths through explicit test doubles, and keep those test doubles separate from the demo runtime. At least one evaluated real model run is required for an “AI-assisted” completion claim. Output validation is tested independently from the provider. Re-run evaluation when parser, model, prompt, rules, or supported document scope changes.
+
+
+## Implemented P4 candidate (30 November 2026)
+
+See [evaluation and reproduction](../evidence/p4/README.md). The implementation uses the pinned PDF.js version and macOS sandbox-exec profile with strict resource and text bounds. Only explicit English labeled salary, fee and employer values are supported; no OCR or arbitrary layout coverage. Source spans bind run-scoped IDs, extraction digest and Unicode code-point offsets. Reports are explicitly exported outside the repository with owner-only permissions and no automatic private persistence.
+
+Model provider: local Ollama qwen2.5:0.5b, model digest in evaluation evidence, fixed loopback structured output. The selected narrower implementation asks the model to choose among two prevalidated review questions per deterministic changed finding. It cannot invent facts, source spans or official/fraud/legal conclusions. A real evaluated model call is distinct from the deterministic comparison; the latter remains available during outage. Hosted inference and arbitrary free-text generation are not enabled. Local OS/log retention is not independently audited. No external inference charges were incurred.
+
+The frozen 20-pair evaluation passed, including six held-out pairs. Single-author labels (not blinded to implementer) and independent teammate labeling pending are disclosed. No full phase acceptance or generalized accuracy claim.

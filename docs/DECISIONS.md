@@ -272,3 +272,8 @@ These are bounded validation tasks, not reasons to invent capabilities or overbu
 | 2026-11-17 | P0.1: ADR-011–018 amend all eight review findings, canonical/crypto/lifecycle rules, deployment artifacts and local-core scope | Documentation changes with corresponding test requirements; actual doc results in PROJECT_STATUS; no implementation or phase advancement |
 
 Append future decisions and their test/evidence impact here; update the actual phase/next task only in PROJECT_STATUS.md.
+
+
+### ADR-019 — Phase 4 parallel development and bounded local model
+
+Accepted by project owner for local P4 development on 30 November 2026 while P3 live deployment is blocked. Live P3 acceptance is not waived; no later phase is automatically authorized. Choose local Ollama Qwen2.5 0.5B over hosted API to minimize exposure, cost and storage (397,821,319 bytes). Use structured output with a restricted selection of evidence-backed review questions; deterministic arithmetic and extraction remain authoritative. This is an intentionally narrower AI capability, not arbitrary clause extraction or generated legal conclusions. The parser is pinned PDF.js under macOS sandbox-exec, tested with read/write/network denial; no cross-platform claim or full native-memory/CPU quota proof. Sources: https://docs.ollama.com/capabilities/structured-outputs ; https://docs.ollama.com/api/generate ; https://ollama.com/library/qwen2.5 ; https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html . Actual real-model evaluation, dependency/secret scans and independent reviewer requirement are recorded in evidence/p4 and PROJECT_STATUS.md.
