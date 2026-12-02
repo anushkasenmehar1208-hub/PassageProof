@@ -57,3 +57,40 @@ export function attachReviewedPaymentWitnesses(unsigned: string, approvedBodyHas
   assert.deepEqual(new Map(signed.witnessSet().vkeys()?.values().map(x=>x.toCore())),new Map(witnesses.map(w=>[w.publicKey,w.signature])));
   return cbor;
 }
+
+// Offline gate for a signed script transaction received from a separate signer.
+// The caller supplies a freshly observed Preprod slot; this does not query or submit.
+export function reviewSignedPaymentEnvelope(
+  unsigned: string, signed: string, approvedBodyHash: string, observedSlot: number,
+) {
+  assert(Number.isSafeInteger(observedSlot) && observedSlot >= 0, "Invalid observed Preprod slot");
+  assert(/^[0-9a-f]{64}$/.test(approvedBodyHash), "Invalid reviewed body hash");
+  assert(unsigned.length <= 65536 && signed.length <= 65536, "Envelope exceeds offline review limit");
+  const before = rawTransactionParts(unsigned), after = rawTransactionParts(signed);
+  assert(!before.fields.has(0) && !before.fields.has(2), "Reviewed unsigned body already has payment witnesses");
+  assert(after.fields.has(0) && !after.fields.has(2), "Expected only Shelley payment witnesses");
+  assert(before.body === after.body, "Signed bytes changed the reviewed transaction body");
+  const nonPayment = new Map(after.fields);
+  nonPayment.delete(0);
+  assert(nonPayment.size === before.fields.size &&
+    [...before.fields].every(([key,value]) => nonPayment.get(key) === value),
+  "Signed bytes changed the reviewed script or other non-payment witnesses");
+  const decoded = deserializeTx(signed), body = decoded.body();
+  assert(body.networkId() === 0 && body.hash().toString() === approvedBodyHash && body.scriptDataHash(),
+    "Signed envelope rejected by the reviewed Preprod body checks");
+  const start = body.validityStartInterval(), end = body.ttl();
+  assert(start !== undefined && end !== undefined && Number.isSafeInteger(start) && Number.isSafeInteger(end) &&
+    start <= observedSlot && observedSlot < end, "Observed slot is outside reviewed validity");
+  const payment = (decoded.witnessSet().vkeys()?.values() ?? []).map(w => {
+    const [publicKey, signature] = w.toCore();
+    return {publicKey, signature};
+  });
+  let exact = false;
+  try {
+    exact = attachReviewedPaymentWitnesses(unsigned, approvedBodyHash, payment) === signed;
+  } catch {
+    // Do not let failed low-level assertions disclose raw witness bytes.
+  }
+  assert(exact, "Signed envelope is not an exact reconstruction with the required valid payment witnesses");
+  return {bodyHash:approvedBodyHash, observedSlot, expirySlotExclusive:end, paymentSignatures:payment.length};
+}
