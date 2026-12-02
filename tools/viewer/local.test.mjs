@@ -28,3 +28,34 @@ test("metadata date policy accepts null and canonical UTC calendar dates", () =>
   assert.equal(viewer.isCanonicalIssueTime("2025-02-29T00:00:00.000Z"),false);
   assert.equal(viewer.isCanonicalIssueTime("2026-12-02"),false);
 });
+
+test("public pilot request cancels using the basic AbortController API", async () => {
+  assert.equal(typeof viewer.readPublicPilot, "function");
+  const caller = new AbortController();
+  let argumentsSeen;
+  const request = (_url,opts) => new Promise((_resolve,reject) => {
+    argumentsSeen=opts;
+    opts.signal.addEventListener("abort",()=>reject(opts.signal.reason),{once:true});
+  });
+  await assert.rejects(viewer.readPublicPilot(2,caller,5,request),{name:"AbortError"});
+  assert.equal(caller.signal.aborted,true);
+  assert.equal(argumentsSeen.method,"GET");
+  assert.equal(argumentsSeen.cache,"no-store");
+});
+
+test("successful public request clears its deadline and uses the fixed route", async () => {
+  assert.equal(typeof viewer.readPublicPilot, "function");
+  const caller=new AbortController();
+  const result=await viewer.readPublicPilot(1,caller,15,async(url)=>{
+    assert.equal(url,"/api/public/pilot/1");
+    return {ok:true,json:async()=>({status:"CONFIRMED"})};
+  });
+  assert.deepEqual(result,{status:"CONFIRMED"});
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(caller.signal.aborted,false);
+});
+
+test("public request rejects unknown revisions without fetching", async () => {
+  assert.equal(typeof viewer.readPublicPilot,"function");
+  await assert.rejects(viewer.readPublicPilot(3,new AbortController(),15,async()=>assert.fail("unexpected fetch")),/Unsupported pilot revision/);
+});

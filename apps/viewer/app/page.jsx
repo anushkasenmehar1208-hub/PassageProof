@@ -1,6 +1,6 @@
 "use client";
 import {useState,useRef,useEffect} from "react";
-import {loadJson,inspectBundle,inspectReport,comparisonOutcome,inspectPublicPilot,publicFresh,inspectPilotDisclosure} from "./local";
+import {loadJson,inspectBundle,inspectReport,comparisonOutcome,inspectPublicPilot,readPublicPilot,publicFresh,inspectPilotDisclosure} from "./local";
 const initial={file:"Not checked",signature:"Not checked",chain:"Unknown",revision:"Unknown",trust:"Unknown",notice:"Select a PDF and a private verification bundle. Files remain on this device."};
 const labels={file:"File integrity",signature:"Issuer signature",chain:"Chain authorization",revision:"Revision status",trust:"Current issuer / key status"};
 export default function Home(){
@@ -19,8 +19,8 @@ export default function Home(){
  useEffect(()=>{if(pilot?.status!=="CONFIRMED")return;const timer=setInterval(()=>{if(!publicFresh(pilot)){pilotFileRun.current++;setPilotFileResult(null);setPilotFileBusy(false);setPilot({status:"UNKNOWN",reason:"Public observation expired. Check again."})}},1000);return ()=>clearInterval(timer)},[pilot]);
  function clearPilot(){clearPilotFile();pilotRun.current++;pilotAbort.current?.abort();setPilot(null);setPilotBusy(false)}
  async function checkPilot(){clearPilotFile();const n=++pilotRun.current;pilotAbort.current?.abort();const controller=new AbortController();pilotAbort.current=controller;setPilot(null);setPilotBusy(true);
-  try{const r=await fetch("/api/public/pilot/"+pilotRevision,{method:"GET",cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])});
-   const data=await r.json();if(n===pilotRun.current)setPilot(inspectPublicPilot(r.ok?data:null,pilotRevision));
+  try{const data=await readPublicPilot(pilotRevision,controller);
+   if(n===pilotRun.current)setPilot(inspectPublicPilot(data,pilotRevision));
   }catch{if(n===pilotRun.current)setPilot({status:"UNKNOWN",reason:"Public verifier offline or timed out. Local inspection remains available."})}finally{if(n===pilotRun.current)setPilotBusy(false)}
  }
  const pdf=useRef(null),bundle=useRef(null),reportFile=useRef(null),generation=useRef(0);

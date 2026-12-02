@@ -66,6 +66,16 @@ export function comparisonOutcome(report){
  return "Could not complete the comparison. Review the source documents manually.";
 }
 
+// Use baseline AbortController for browsers without AbortSignal.any/timeout.
+export async function readPublicPilot(revision,controller,timeoutMs=30000,request=globalThis.fetch){
+ if(revision!==1&&revision!==2)throw Error("Unsupported pilot revision");
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await request("/api/public/pilot/"+revision,{method:"GET",cache:"no-store",signal:controller.signal});
+  return response.ok?await response.json():null;
+ }finally{clearTimeout(timer)}
+}
+
 // Browser validates the fixed public response and freshness independently of local bundle state.
 const pilotDeployment="ed2cbdc192630d90f826ef9e43158a7a1f79bece28a78ea43f0fc263a2c0edeb";
 const pilotRegistry="91c578f53ddf663ea37b9e0f8ae0a20053e1e5353f2aa031383e81b65b861696#0";
