@@ -8,8 +8,7 @@
       "state": "suspended",
       "confirmations": 9,
       "blockHeight": 5482508,
-      "keyEpoch": 1,
-      "historicalRevocationRetained": false
+      "keyEpoch": 1
     },
     {
       "action": "resume",
@@ -17,9 +16,16 @@
       "state": "active",
       "confirmations": 7,
       "blockHeight": 5482518,
-      "keyEpoch": 1,
-      "historicalRevocationRetained": false
+      "keyEpoch": 1
     }
   ],
-  "limits": "No mainnet, registry-wide revocation, or live compromise marking. Local recovery tests are separate."
+  "limits": "No mainnet, registry-wide revocation, or live compromise marking. Local recovery tests are separate.",
+  "historicalReadback": {
+    "duringSuspension": "not checked by the saved registry-only receipt",
+    "afterResume": {
+      "result": "REVOKED",
+      "historicalSignatureValid": true,
+      "observedConfirmations": 7
+    }
+  }
 }
