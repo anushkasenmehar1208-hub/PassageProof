@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import * as viewer from "../../apps/viewer/app/local.js";
+
+const report = (status, extractionWarnings=[]) => ({
+  schemaVersion:"1", status, findings:[], inputVersionIds:["before","after"],
+  inputDigests:["a".repeat(64),"b".repeat(64)], extractionWarnings,
+});
+
+test("manual review retains warnings and does not imply no differences", () => {
+  const checked = viewer.inspectReport(report("needs_manual_review", ["Page 1 has no extractable text"]));
+  assert.deepEqual(checked.extractionWarnings, ["Page 1 has no extractable text"]);
+  assert.match(viewer.comparisonOutcome(checked), /could not complete/i);
+});
+
+test("only a completed empty report presents a no-differences outcome", () => {
+  assert.equal(typeof viewer.comparisonOutcome, "function");
+  for (const status of ["failed","partial","needs_manual_review"]) {
+    assert.doesNotMatch(viewer.comparisonOutcome(viewer.inspectReport(report(status))), /no supported differences/i);
+  }
+  assert.match(viewer.comparisonOutcome(viewer.inspectReport(report("complete"))), /no supported differences/i);
+});
+
+test("metadata date policy accepts null and canonical UTC calendar dates", () => {
+  assert.equal(typeof viewer.isCanonicalIssueTime, "function");
+  assert.equal(viewer.isCanonicalIssueTime(null),true);
+  assert.equal(viewer.isCanonicalIssueTime("2024-02-29T00:00:00.000Z"),true);
+  assert.equal(viewer.isCanonicalIssueTime("2025-02-29T00:00:00.000Z"),false);
+  assert.equal(viewer.isCanonicalIssueTime("2026-12-02"),false);
+});
