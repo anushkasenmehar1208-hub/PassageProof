@@ -40,9 +40,15 @@ const EXPECTED_INPUT = Object.freeze({
   outputNo: 0,
   value: 5_000_000_000n,
 });
+// A failed signing attempt must retain its original review bytes and guard.
+if (process.argv.length > 3 || (process.argv.length === 3 && process.argv[2] !== "--fresh-review")) {
+  throw new Error("Unknown unsigned preparation option");
+}
 const ARTIFACT_PATH = resolve(
   process.cwd(),
-  "../../.toolchains/p6-preview-dust/unsigned-registration.json",
+  process.argv.includes("--fresh-review")
+    ? "../../.toolchains/p6-preview-dust/unsigned-registration-next.json"
+    : "../../.toolchains/p6-preview-dust/unsigned-registration.json",
 );
 
 function sha256(value) {
