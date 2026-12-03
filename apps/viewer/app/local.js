@@ -7,6 +7,16 @@ const join=(...xs)=>{const a=new Uint8Array(xs.reduce((n,x)=>n+x.length,0));let 
 const uint=(s,n)=>{ensure(typeof s==="string"&&/^(0|[1-9][0-9]{0,18})$/.test(s),"Invalid counter");let v=BigInt(s);ensure(v<=((1n<<BigInt(n*8))-1n),"Counter overflow");const a=new Uint8Array(n);for(let i=n-1;i>=0;i--){a[i]=Number(v&255n);v>>=8n}return a};
 const b64=(s,max)=>{ensure(typeof s==="string"&&s.length<=Math.ceil(max/3)*4&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s),"Invalid base64");return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 export async function loadJson(file,max=25*1024*1024){ensure(file&&file.size>0&&file.size<=max,"File missing or too large");return JSON.parse(dec.decode(await file.arrayBuffer()))}
+export function isCanonicalIssueTime(value){
+ return value===null||(typeof value==="string"&&value.length===24&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)&&!value.startsWith("0000")&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value);
+}
+function checkedMetadata(encoded,length){
+ const meta=b64(encoded,4096), text=dec.decode(meta), m=JSON.parse(text);
+ ensure(m&&Object.keys(m).sort().join(",")==="byteLength,claimedIssuedAt,documentType,mediaType,schemaVersion"&&m.byteLength===String(length)&&m.schemaVersion==="1"&&m.mediaType==="application/pdf"&&["offer","contract","fee_receipt"].includes(m.documentType),"Metadata/file mismatch");
+ ensure(isCanonicalIssueTime(m.claimedIssuedAt),"Invalid metadata time");
+ ensure(JSON.stringify({byteLength:m.byteLength,claimedIssuedAt:m.claimedIssuedAt,documentType:m.documentType,mediaType:m.mediaType,schemaVersion:m.schemaVersion})===text,"Noncanonical metadata");
+ return meta;
+}
 export async function inspectBundle(bundle,pdfFile){
  const empty={file:"Unavailable",signature:"Unavailable",chain:"Unknown",revision:"Unknown",trust:"Unknown",notice:"No independently authenticated chain evidence. Demo issuer only."};
  try{
@@ -28,10 +38,7 @@ export async function inspectBundle(bundle,pdfFile){
    const data=new Uint8Array(await pdfFile.arrayBuffer());let opening;
    try{
     ensure(dec.decode(data.slice(0,5))==="%PDF-","Not a PDF");
-    const meta=b64(disclosure.canonicalMetadataBase64,4096),m=JSON.parse(dec.decode(meta));
-    ensure(Object.keys(m).sort().join(",")==="byteLength,claimedIssuedAt,documentType,mediaType,schemaVersion"&&m.byteLength===String(data.length)&&m.schemaVersion==="1"&&m.mediaType==="application/pdf"&&["offer","contract","fee_receipt"].includes(m.documentType),"Metadata/file mismatch");
-    const canonical=JSON.stringify({byteLength:m.byteLength,claimedIssuedAt:m.claimedIssuedAt,documentType:m.documentType,mediaType:m.mediaType,schemaVersion:m.schemaVersion});
-    ensure(canonical===dec.decode(meta),"Noncanonical metadata");
+    const meta=checkedMetadata(disclosure.canonicalMetadataBase64,data.length);
     opening=bytes(disclosure.openingHex,32);
     const digest=await sha(join(enc.encode("PassageProof:commit:v1\0"),opening,await sha(data),await sha(meta)));
     file=hex(digest)===datum.commitment?"Matches supplied commitment":"Does not match supplied commitment";
@@ -46,11 +53,31 @@ export function inspectReport(r){
  const safe=r.findings.map(f=>{
   ensure(["salary","fee","employer"].includes(f.category)&&["changed","uncertain"].includes(f.change)&&["high","medium","low"].includes(f.reviewPriority)&&str(f.explanation,1000)&&["deterministic","model_assisted"].includes(f.method),"Malformed finding");
   const spans=(list,side)=>{ensure(Array.isArray(list)&&list.length<=64,"Too many spans");return list.map(s=>{ensure(s.documentId===r.inputVersionIds[side]&&s.privateFileDigest===r.inputDigests[side]&&Number.isInteger(s.pageNumber)&&s.pageNumber>=1&&s.pageNumber<=20&&Number.isInteger(s.startCodePoint)&&Number.isInteger(s.endCodePoint)&&s.startCodePoint>=0&&s.endCodePoint>s.startCodePoint&&s.endCodePoint<=100000&&str(s.exactQuote,10000)&&Array.from(s.exactQuote).length===s.endCodePoint-s.startCodePoint,"Invalid report evidence");return {pageNumber:s.pageNumber,exactQuote:s.exactQuote}})};
-  return {category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence:spans(f.beforeEvidence,0),afterEvidence:spans(f.afterEvidence,1),method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
+  const beforeEvidence=spans(f.beforeEvidence,0),afterEvidence=spans(f.afterEvidence,1);
+  ensure(f.change!=="changed"||(beforeEvidence.length>0&&afterEvidence.length>0),"Changed finding lacks evidence");
+  return {category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence,afterEvidence,method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
  });
- return {status:r.status,findings:safe,modelRunStatus:["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus)?r.modelRunStatus:"unknown"};
+ const extractionWarnings=Array.isArray(r.extractionWarnings)?r.extractionWarnings.filter(w=>str(w,500)&&w.trim()).slice(0,40):[];
+ const status=r.status==="complete"?(extractionWarnings.length?"needs_manual_review":safe.some(f=>f.change==="uncertain")||["unavailable","invalid_output"].includes(r.modelRunStatus)?"partial":"complete"):r.status;
+ return {status,findings:safe,extractionWarnings,modelRunStatus:["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus)?r.modelRunStatus:"unknown"};
 }
 
+
+export function comparisonOutcome(report){
+ if(report.status==="complete")return report.findings.length?null:"No supported differences reported. Not a full-contract review.";
+ if(report.status==="partial")return "Comparison is incomplete. Review the source documents before drawing a conclusion.";
+ return "Could not complete the comparison. Review the source documents manually.";
+}
+
+// Use baseline AbortController for browsers without AbortSignal.any/timeout.
+export async function readPublicPilot(revision,controller,timeoutMs=30000,request=globalThis.fetch){
+ if(revision!==1&&revision!==2)throw Error("Unsupported pilot revision");
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await request("/api/public/pilot/"+revision,{method:"GET",cache:"no-store",signal:controller.signal});
+  return response.ok?await response.json():null;
+ }finally{clearTimeout(timer)}
+}
 
 // Browser validates the fixed public response and freshness independently of local bundle state.
 const pilotDeployment="ed2cbdc192630d90f826ef9e43158a7a1f79bece28a78ea43f0fc263a2c0edeb";
@@ -78,11 +105,7 @@ export async function inspectPilotDisclosure(proof,file,observation){
   let opening,meta,preimage;
   try{
    ensure(dec.decode(data.slice(0,5))==="%PDF-","Unsupported PDF");
-   meta=b64(proof.canonicalMetadataBase64,4096);
-   const m=JSON.parse(dec.decode(meta));
-   ensure(Object.keys(m).sort().join(",")==="byteLength,claimedIssuedAt,documentType,mediaType,schemaVersion"&&m.byteLength===String(data.length)&&m.schemaVersion==="1"&&m.mediaType==="application/pdf"&&["offer","contract","fee_receipt"].includes(m.documentType),"Metadata/file mismatch");
-   ensure(m.claimedIssuedAt===null||(typeof m.claimedIssuedAt==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(m.claimedIssuedAt)&&!m.claimedIssuedAt.startsWith("0000")&&new Date(m.claimedIssuedAt).toISOString()===m.claimedIssuedAt),"Invalid metadata time");
-   ensure(JSON.stringify({byteLength:m.byteLength,claimedIssuedAt:m.claimedIssuedAt,documentType:m.documentType,mediaType:m.mediaType,schemaVersion:m.schemaVersion})===dec.decode(meta),"Noncanonical metadata");
+   meta=checkedMetadata(proof.canonicalMetadataBase64,data.length);
    opening=bytes(proof.openingHex,32);
    preimage=join(enc.encode("PassageProof:commit:v1\0"),opening,await sha(data),await sha(meta));
    const actual=hex(await sha(preimage));

@@ -12,3 +12,7 @@ Tasks:
 Reviewer records task success, time for task 3, incorrect assumptions about official approval or fraud, confusing labels, keyboard/mobile friction, and requested improvements. Target: salary change plus evidence export within 3 minutes; no confusion of a signature or public anchor with official approval. This is a target, not achieved human evidence. Record any failures, fixes and retest. No external outreach without owner authorization.
 
 Adoption hypotheses: worker can verify/compare free without wallet; participating counselors help workers retain evidence; issuer bears anchor cost; organization may fund support. Ask whether the workflow fits existing counseling processes, who would maintain documents and keys, and which party would realistically pay. No commercial adoption, partnership or revenue claim without evidence.
+
+## Scope decision (3 December 2026)
+
+Owner waived participant sessions for the competition MVP. AI technical review and browser automation replace the release gate; no human participants, timing observations or adoption conclusions exist. The exercise is retained for later validation.

@@ -93,7 +93,7 @@ Acceptance: validated source spans for every substantive finding, no fraud/offic
 
 B owns minimal Next.js/React viewer/pitch; A reviews reproducibility. Local file/bundle/report selection, separate trust labels, cited differences and revision status are mandatory. No account, worker wallet, private upload or saved dashboard. Test keyboard/360 px layout, browser storage/network privacy, outages, clean setup, supported issuer wallet and demo reset. A user can identify a seeded change and export evidence.
 
-Document counselor/issuer adoption and payer hypotheses. Run synthetic usability sessions only if available and outreach authorized; absent sessions mean unvalidated adoption. Completion: core flows and must-fix issues closed, reproducible demo ready. **Revised core freeze: 9 December.**
+Document counselor/issuer adoption and payer hypotheses. Run synthetic usability sessions only if available and outreach authorized; absent sessions mean unvalidated adoption. Owner scope decision on 3 December 2026: AI technical review and automated browser checks replace human review for the competition MVP; adoption remains unvalidated. Completion: core flows and must-fix issues closed, reproducible demo ready. **Revised core freeze: 9 December.**
 
 ## Phase 6 — optional Midnight predicate (7–9 December; at most 12 person-hours)
 
