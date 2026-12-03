@@ -9,7 +9,8 @@
     "test:preview-readiness": "node preview-readiness.mjs",
     "test:preview-wallet-connect": "node preview-wallet-connect.mjs",
     "test:preview-wallet-funded": "node preview-wallet-connect.mjs --require-funded",
-    "test:preview-dust-intent": "node preview-wallet-connect.mjs --estimate-registration"
+    "test:preview-dust-intent": "node preview-wallet-connect.mjs --estimate-registration",
+    "prepare:preview-dust-unsigned": "node preview-dust-prepare.mjs"
   },
   "engines": {
     "node": "24.22.3"
