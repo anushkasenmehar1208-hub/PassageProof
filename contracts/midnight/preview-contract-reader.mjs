@@ -13,13 +13,19 @@ const valid=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)&&!/^0+$/.test(x);
 const names=['register','proveWithinAgreedCap','revoke'];
 export function inspectState(state,{issuerHash,recordId,challenge}={}){
  if(!valid(issuerHash)||[recordId,challenge].some(x=>x!==undefined&&!valid(x)))throw Error('Invalid expected identity');
- for(const name of names){const expected=readFileSync(new URL(`generated/keys/${name}.verifier`,import.meta.url));if(hash(state.operation(name).verifierKey)!==hash(expected))throw Error('Verifier key mismatch');}
+ const operations=state.operations().map(n=>typeof n==='string'?n:Buffer.from(n).toString('utf8')).sort();
+ if(JSON.stringify(operations)!==JSON.stringify([...names].sort()))throw Error('Unexpected contract operations');
+ const maintenance=state.maintenanceAuthority;
+ // The compiled constructor has an empty committee, threshold 1, counter 0.
+ // Reject changeable or previously changed rules, even if current keys match.
+ if(maintenance.committee.length!==0||maintenance.threshold!==1||maintenance.counter!==0n)throw Error('Unexpected maintenance authority');
+ for(const name of names){const expected=readFileSync(new URL(`generated/keys/${name}.verifier`,import.meta.url));const operation=state.operation(name);if(!operation||hash(operation.verifierKey)!==hash(expected))throw Error('Verifier key mismatch');}
  const view=ledger(C.ContractState.deserialize(state.serialize()).data);
  if(hex(view.issuerHash)!==issuerHash)throw Error('Issuer mismatch');
  let record=null,challengeRecord=null;
  if(recordId&&view.records.member(Buffer.from(recordId,'hex'))){const r=view.records.lookup(Buffer.from(recordId,'hex'));record={cardanoLink:hex(r.cardanoLink),currency:String(r.currency),cap:String(r.cap),feeCommitment:hex(r.feeCommitment),active:r.active};}
  if(challenge&&view.consumedChallenges.member(Buffer.from(challenge,'hex')))challengeRecord=hex(view.consumedChallenges.lookup(Buffer.from(challenge,'hex')));
- return {issuerHash,verifierKeysMatch:true,record,challengeRecord,recordCount:String(view.records.size()),consumedChallengeCount:String(view.consumedChallenges.size())};
+ return {issuerHash,verifierKeysMatch:true,immutableOperations:true,record,challengeRecord,recordCount:String(view.records.size()),consumedChallengeCount:String(view.consumedChallenges.size())};
 }
 export async function readFinalizedPreview({contract,issuerHash,recordId,challenge}){
  if(![contract,issuerHash].every(valid)||[recordId,challenge].some(x=>x!==undefined&&!valid(x)))throw Error('Invalid public identifiers');

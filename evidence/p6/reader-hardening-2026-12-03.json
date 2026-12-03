@@ -1,0 +1,72 @@
+{
+  "scope": "OFFLINE_SYNTHETIC_ONLY_AND_PUBLIC_READ_ONLY_ABSENCE_CHECK",
+  "unitTests": {
+    "passed": 34,
+    "failed": 0
+  },
+  "offline": {
+    "scope": "OFFLINE_LEDGER_9_ONLY",
+    "proveMs": {
+      "deploy": 10,
+      "register": 24485,
+      "proveWithinAgreedCap": 22461,
+      "revoke": 20807
+    },
+    "negativeCircuitChecks": [
+      "incorrect record/public input rejected",
+      "wrong opening rejected",
+      "wrong amount rejected",
+      "over-cap amount rejected",
+      "consumed challenge replay rejected by circuit",
+      "revoked record proof rejected by circuit"
+    ],
+    "independentVerifierTimeoutMs": 15000,
+    "childElapsedMs": 1846,
+    "accepted": [
+      "deploy",
+      "register",
+      "proveWithinAgreedCap",
+      "revoke"
+    ],
+    "stages": {
+      "deserializeMs": 42,
+      "verifyDeployMs": 22,
+      "verifyRegisterMs": 15,
+      "tamperSearchMs": 0,
+      "verifyFeeCapProofMs": 7,
+      "verifyRevokeMs": 6
+    },
+    "totalVerifierMs": 198,
+    "peakRssBytes": 408993792,
+    "tamperedProofRejected": "proof decode: Error: Unable to deserialize Proof. Error: expected header tag 'midnight:proof-versioned:', got 'lidnight:proof-versioned:'",
+    "replayRejected": true,
+    "revokedReplayRejected": true,
+    "expectedPublicState": true,
+    "independentStateReaderStages": [
+      "empty",
+      "registered",
+      "proof-consumed",
+      "revoked"
+    ],
+    "pinnedOperationsAndImmutableAuthority": true,
+    "contractProofVerification": true,
+    "balancing": false,
+    "proofBytes": 5420,
+    "witnessByteScan": "no literal opening or issuer secret found",
+    "witnessesPassedToVerifier": false,
+    "publicTestnet": false
+  },
+  "wallSeconds": 71.17,
+  "maxResidentSetBytes": 414597120,
+  "finalizedPreviewObservation": {
+    "height": 383492,
+    "blockHash": "0xa9f6002aa40ce27fddd6f6d342c4c2ea2df0154ee97712564c92bdab0ffd8928",
+    "status": "CONTRACT_NOT_PRESENT",
+    "proofTransactionConfirmed": false
+  },
+  "limitations": [
+    "No new deployment, signing, submission or wallet action",
+    "Local balancing disabled",
+    "Public proof/revocation and positive live state remain unverified"
+  ]
+}

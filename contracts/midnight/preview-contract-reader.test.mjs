@@ -6,3 +6,6 @@ test('wrong authority fails closed',async()=>{const state=await fixture();assert
 const s=await fixture();
 test('wrong verifier key fails closed',()=>{const op=new L.ContractOperation();op.verifierKey=readFileSync(new URL('generated/keys/revoke.verifier',import.meta.url));s.setOperation('register',op);assert.throws(()=>inspectState(s,{issuerHash}),/Verifier key mismatch/);});
 test('invalid public identifiers rejected before network',async()=>assert.rejects(readFinalizedPreview({contract:'bad',issuerHash}),/Invalid public identifiers/));
+
+test('extra contract operation rejected even with all expected keys',async()=>{const s=await fixture();s.setOperation('unexpected',s.operation('register'));assert.throws(()=>inspectState(s,{issuerHash}),/Unexpected contract operations/);});
+test('changed maintenance authority or upgrade counter rejected',async()=>{for(const a of [new L.ContractMaintenanceAuthority([],0,0n),new L.ContractMaintenanceAuthority([],1,1n)]){const s=await fixture();s.maintenanceAuthority=a;assert.throws(()=>inspectState(s,{issuerHash}),/Unexpected maintenance authority/);}});

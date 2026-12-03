@@ -4,6 +4,7 @@ import { performance } from "node:perf_hooks";
 import * as L from "@midnightntwrk/ledger-v9";
 import * as C from "@midnight-ntwrk/compact-runtime";
 import { ledger as readCompact } from "./generated/contract/index.js";
+import { inspectState } from "./preview-contract-reader.mjs";
 import { NETWORK, apply, deserialize, strict } from "./offline-ledger.mjs";
 
 const started = performance.now();
@@ -59,6 +60,10 @@ for (const name of names) {
     readFileSync(new URL(`generated/keys/${name}.verifier`, import.meta.url)),
   );
 }
+const issuerHash=Buffer.from(state().issuerHash).toString("hex");
+const expected={issuerHash,recordId:payload.id,challenge:payload.nonce};
+const inspect=()=>inspectState(ledger.index(address),expected);
+const initialView=inspect();assert.equal(initialView.record,null);assert.equal(initialView.challengeRecord,null);assert.equal(initialView.immutableOperations,true);
 applyMeasured("verifyRegisterMs", register);
 const record = () => state().records.lookup(id);
 assert.equal(record().active, true);
@@ -66,6 +71,7 @@ assert.equal(record().cap, 100000n);
 assert.equal(record().currency, 1n);
 assert.deepEqual(Buffer.from(record().cardanoLink), link);
 assert(!state().consumedChallenges.member(nonce));
+const registered=inspect();assert.equal(registered.record.active,true);assert.equal(registered.record.cardanoLink,payload.link);assert.equal(registered.record.currency,"1");assert.equal(registered.record.cap,"100000");assert.equal(registered.recordCount,"1");assert.equal(registered.challengeRecord,null);
 
 // Corrupt the serialized proof itself. The canonical proof decoder must reject
 // at least one single-byte alteration; the untouched proof is then subjected
@@ -90,9 +96,11 @@ assert(
 
 applyMeasured("verifyFeeCapProofMs", proof);
 assert.deepEqual(Buffer.from(state().consumedChallenges.lookup(nonce)), id);
+const proved=inspect();assert.deepEqual(proved.record,registered.record);assert.equal(proved.challengeRecord,payload.id);assert.equal(proved.consumedChallengeCount,"1");
 assert.throws(() => apply(ledger, proof, now));
 applyMeasured("verifyRevokeMs", revoke);
 assert.equal(record().active, false);
+const revoked=inspect();assert.deepEqual(revoked.record,{...registered.record,active:false});assert.equal(revoked.challengeRecord,payload.id);assert.equal(revoked.consumedChallengeCount,"1");
 assert.throws(() => apply(ledger, proof, now));
 
 console.log(
@@ -105,6 +113,8 @@ console.log(
     replayRejected: true,
     revokedReplayRejected: true,
     expectedPublicState: true,
+    independentStateReaderStages: ["empty", "registered", "proof-consumed", "revoked"],
+    pinnedOperationsAndImmutableAuthority: true,
     contractProofVerification: true,
     balancing: false,
     proofBytes: attachedProof.length,
