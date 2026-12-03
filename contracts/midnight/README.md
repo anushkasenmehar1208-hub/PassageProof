@@ -54,3 +54,7 @@ This completes genuine local independent cryptographic verification only. Full P
 Run `npm run test:preview-readiness` for credential-free read-only endpoint probes. `node preview-wallet-keychain.mjs init` creates the dedicated Keychain seed once; `status` re-derives its public `mn_addr_preview1...` address. The Preprod wallet uses a different Keychain service and is unchanged.
 
 Preview is an eligible public test network and uses the same Ledger 9 SDK set, but it is early-stage and was relaunched on 7 November 2026 with its old contracts, balances and transaction history removed. It is suitable for an additional public proof run if separately approved. It does not close the Preprod gate and must be labeled Preview in evidence, UI and submission materials. Sanitized readiness evidence is in `evidence/p6/public-network-readiness-2026-12-03.json`; proof-server and full wallet-sync evidence is in `evidence/p6/preview-wallet-sync-2026-12-03.json`.
+
+### Network-pinned challenge policy
+
+The default challenge session remains Midnight Preprod. A separately constructed `new ChallengeSession(Date.now, { midnightNetwork: "preview" })` pins Midnight Preview while the linked Cardano reader remains pinned to Cardano Preprod. A challenge cannot be satisfied with evidence from a different network, even when the record, link and nonce match. Mainnet and unspecified aliases are rejected at construction. This is a local policy gate for independently authenticated reader results, not proof of a public deployment or a substitute for the authenticated chain reader.
