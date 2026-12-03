@@ -83,3 +83,7 @@ See [evaluation and reproduction](../evidence/p4/README.md). The implementation 
 Model provider: local Ollama qwen2.5:0.5b, model digest in evaluation evidence, fixed loopback structured output. The selected narrower implementation asks the model to choose among two prevalidated review questions per deterministic changed finding. It cannot invent facts, source spans or official/fraud/legal conclusions. A real evaluated model call is distinct from the deterministic comparison; the latter remains available during outage. Hosted inference and arbitrary free-text generation are not enabled. Local OS/log retention is not independently audited. No external inference charges were incurred.
 
 The frozen 20-pair evaluation passed, including six held-out pairs. Single-author labels (not blinded to implementer) and the non-blinded AI technical review are disclosed. Phase 4 competition MVP accepted under the revised review scope only; no independent human consensus or generalized accuracy claim.
+
+### R5 audit hardening
+
+Only simple plain-text rendering operations with bounded, in-page, non-overlapping horizontal text geometry are accepted. Unsupported rendering and drawing produce manual-review warnings; no visual-equivalence guarantee. Unchanged comparable amounts (including agreed versus received) are not numeric differences. The comparison is restricted to three explicit fields and does not assess contract completeness. Imported report warnings and model status are validated without silently discarding malformed fields.

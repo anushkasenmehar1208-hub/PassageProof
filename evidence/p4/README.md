@@ -1,6 +1,6 @@
 # Phase 4 synthetic evaluation
 
-Dataset frozen at 9d4be3d before implementation; comparison and prompt frozen at 4294344 before holdout evaluation. All fixture documents are synthetic. The six held-out pairs were not used in development execution, but their labels were visible to the implementer. Labels are single-author until an independent teammate completes reviewer-packet.json; no two-person consensus or general accuracy is claimed.
+Dataset frozen at 9d4be3d before implementation; comparison and prompt frozen at 4294344 before holdout evaluation. All fixture documents are synthetic. The six held-out pairs were not used in development execution, but their labels were visible to the implementer. Labels were single-author, followed by a non-blinded AI technical review; no two-person consensus or general accuracy is claimed.
 
 ## Reproduce on macOS
 
@@ -27,10 +27,16 @@ The last command uses a running local Ollama server and the exact model above. E
 - 22.090 seconds summed per-run duration for 20 pairs including parsing/model work, 7.369 seconds for held-out subset; API charges USD 0. Not a guarantee of speed, accuracy or total ownership cost.
 - 241 Node tests passed, separate real PDF/sandbox/export integration test passed; 219 prior Aiken checks unchanged. npm production audit 0 known advisories at time of check, staged secret scan 0 alerts.
 
-## Independent reviewer
+## Review limitations
 
-Second team member: label the 20 pairs in reviewer-packet.json without opening the answer key or results. For each pair list expected findings and source lines, note uncertain cases, then compare with the frozen labels and record disagreements. This required human step is pending. Do not claim full P4 acceptance until it is resolved or the owner explicitly authorizes a scope change. Parser isolation has tested file/network denial but is not a complete OS security audit; native allocations are not hard-capped by the Node heap setting.
+Independent human labeling was waived for the competition MVP on 3 December 2026. Native parser allocations are not hard-capped by the Node heap setting; sandbox probes are not a full OS security audit.
 
 ## Owner-approved final review scope (3 December 2026)
 
 The owner waived independent human labeling for the competition MVP. The non-blinded AI review in `ai-review-2026-12-03.json` matches all 20 expected finding sets. This is not human consensus or a new blind holdout. Hardened evidence resolution to enforce exact line identities and integer, nonnegative, line-aligned offsets; adversarial regression covers forged block IDs and invalid ranges. The original recorded benchmark is preserved. See `evaluation-final-ai-review.json` for the rerun after hardening.
+
+## R5 parser and viewer hardening
+
+Only a conservative subset of plain text rendering operators and in-page non-overlapping horizontal text is supported. Unsupported rendering, graphics, text clipping or geometry fails closed to manual review. This is not visual-authenticity or OCR verification; custom fonts, PDF interpretation differences and complex documents remain limitations. The viewer rejects malformed extraction warnings and model status instead of silently dropping them.
+
+R5 live-model rerun: [evaluation-r5.json](evaluation-r5.json), 20/20 exact, 6/6 held-out, 31/31 spans, 8/8 real calls; five rendering/geometry adversarial cases fail closed.

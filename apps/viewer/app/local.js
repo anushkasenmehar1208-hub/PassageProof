@@ -57,7 +57,10 @@ export function inspectReport(r){
   ensure(f.change!=="changed"||(beforeEvidence.length>0&&afterEvidence.length>0),"Changed finding lacks evidence");
   return {category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence,afterEvidence,method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
  });
- const extractionWarnings=Array.isArray(r.extractionWarnings)?r.extractionWarnings.filter(w=>str(w,500)&&w.trim()).slice(0,40):[];
+ ensure(Array.isArray(r.extractionWarnings)&&r.extractionWarnings.length<=40&&r.extractionWarnings.every(w=>str(w,500)&&w.trim()),"Malformed extraction warnings");
+ ensure(["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus),"Malformed model status");
+ ensure(!safe.some(f=>f.method==="model_assisted")||r.modelRunStatus==="succeeded","Inconsistent model evidence");
+ const extractionWarnings=[...r.extractionWarnings];
  const status=r.status==="complete"?(extractionWarnings.length?"needs_manual_review":safe.some(f=>f.change==="uncertain")||["unavailable","invalid_output"].includes(r.modelRunStatus)?"partial":"complete"):r.status;
  return {status,findings:safe,extractionWarnings,modelRunStatus:["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus)?r.modelRunStatus:"unknown"};
 }

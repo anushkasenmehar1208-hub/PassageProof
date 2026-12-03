@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
-import { getDocument, version } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, version, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 const MAX=10*1024*1024;
+// Intentionally narrow: plain, unrotated, default black text only. Reject drawing,
+// clipping, opacity, non-default rendering, images and complex transforms rather
+// than treating text extraction as evidence of what was visibly rendered.
+const plainOps=new Set([OPS.beginText,OPS.endText,OPS.dependency,OPS.setFont,OPS.moveText,OPS.setLeading,OPS.nextLine,OPS.showText,OPS.setCharSpacing,OPS.setWordSpacing]);
 let task;
 try {
   const bytes=readFileSync(0);
@@ -12,11 +16,21 @@ try {
   for(let n=1;n<=pdf.numPages;n++){
     const p=await pdf.getPage(n);
     if(await p.getJSActions()||(await p.getAnnotations()).length)throw Error("unsupported annotation");
+    const operators=await p.getOperatorList();
+    if(p.rotate!==0||operators.fnArray.length>20000||operators.fnArray.some(op=>!plainOps.has(op)))throw Error("unsupported rendering or layout");
     const content=await p.getTextContent({disableNormalization:true});
+    const [left,bottom,right,top]=p.view;
+    const occupied=[];
     let text="",lastY;
     for(const item of content.items){
       if(!("str" in item))continue;
-      const y=item.transform[5];
+      const [sx,skewY,skewX,sy,x,y]=item.transform;
+      if(item.str.trim()){
+        const box=[x,y-item.height*0.25,x+item.width,y+item.height];
+        if(item.dir!=="ltr"||![sx,skewY,skewX,sy,x,y,item.width,item.height].every(Number.isFinite)||sx<=0||sy<=0||skewY!==0||skewX!==0||item.width<=0||item.height<6||box[0]<left||box[1]<bottom||box[2]>right||box[3]>top||occupied.length>=4000)throw Error("unsupported text geometry");
+        if(occupied.some(b=>Math.min(b[2],box[2])-Math.max(b[0],box[0])>0.5&&Math.min(b[3],box[3])-Math.max(b[1],box[1])>0.5))throw Error("overlapping text");
+        occupied.push(box);
+      }
       if(text&&!text.endsWith("\n"))text+=lastY!==undefined&&Math.abs(y-lastY)>2?"\n":" ";
       text+=item.str;
       if(item.hasEOL)text+="\n";

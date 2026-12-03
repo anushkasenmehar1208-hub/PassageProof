@@ -17,6 +17,11 @@ try{
  for(const invalid of [Buffer.from("Not a PDF"),Buffer.from("%PDF-1.4\n/Encrypt"),Buffer.alloc(10*1024*1024+1),syntheticPdf([])]){
   const out=extractPdf(invalid);assert(out.warnings.length>0);assert.equal(compareDocuments(ea,out).status,"needs_manual_review");
  }
+ const plain=["Employer Northstar Ltd","Salary USD 1200 per month","Agreed fee USD 100 total"];
+ for(const opts of [{textSetup:"3 Tr"},{textSetup:"7 Tr"},{textSetup:"1 1 1 rg"},{x:-50},{lineStep:0}]){
+  const hidden=extractPdf(syntheticPdf(plain,opts));assert(hidden.warnings.length>0,JSON.stringify(opts));assert.equal(compareDocuments(ea,hidden).status,"needs_manual_review");
+ }
+ console.log("PASS: invisible/clipping/white text, off-page and overlapping text fail closed.");
  const p1=join(dir,"before.pdf"),p2=join(dir,"after.pdf"),out=join(dir,"report.json");
  writeFileSync(p1,a,{mode:0o600});writeFileSync(p2,b,{mode:0o600});
  const cli=()=>spawnSync(process.execPath,["dist/src/analysis/cli.js",p1,p2,"--private-export",out],{encoding:"utf8",timeout:40000});

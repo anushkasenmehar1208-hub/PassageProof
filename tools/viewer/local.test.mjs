@@ -3,7 +3,7 @@ import {test} from "node:test";
 import * as viewer from "../../apps/viewer/app/local.js";
 
 const report = (status, extractionWarnings=[]) => ({
-  schemaVersion:"1", status, findings:[], inputVersionIds:["before","after"],
+  schemaVersion:"1", status, modelRunStatus:"not_run", findings:[], inputVersionIds:["before","after"],
   inputDigests:["a".repeat(64),"b".repeat(64)], extractionWarnings,
 });
 
@@ -68,4 +68,9 @@ test("changed findings require evidence on both sides",()=>{
  const f={category:"salary",change:"changed",reviewPriority:"high",explanation:"Salary differs",method:"deterministic",beforeEvidence:[],afterEvidence:[]};
  assert.throws(()=>viewer.inspectReport({...report("complete"),findings:[f]}),/lacks evidence/);
  assert.equal(viewer.inspectReport({...report("complete"),findings:[{...f,change:"uncertain"}]}).status,"partial");
+});
+
+test("malformed extraction warnings and unknown model status cannot produce a complete report",()=>{
+ for(const extractionWarnings of [undefined,null,["x".repeat(501)],[null],Array(41).fill("warning")])assert.throws(()=>viewer.inspectReport({...report("complete"),extractionWarnings}),/Malformed extraction warnings/);
+ for(const modelRunStatus of [undefined,null,"unknown"])assert.throws(()=>viewer.inspectReport({...report("complete"),modelRunStatus}),/Malformed model status/);
 });
