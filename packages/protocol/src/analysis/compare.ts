@@ -34,8 +34,16 @@ function terms(doc:ExtractedPdf,field:Category):Term[]{
  return found;
 }
 export function resolves(span:Evidence,doc:ExtractedPdf):boolean{
+ if(!Number.isSafeInteger(span.pageNumber)||span.pageNumber<1||!Number.isSafeInteger(span.startCodePoint)||!Number.isSafeInteger(span.endCodePoint)||span.startCodePoint<0||span.endCodePoint<=span.startCodePoint)return false;
  const p=doc.pages[span.pageNumber-1];
- return p!==undefined&&span.documentId===doc.documentId&&span.extractionId===doc.extractionId&&span.privateFileDigest===doc.privateFileDigest&&span.sourceTextDigest===hash(p)&&Array.from(p).slice(span.startCodePoint,span.endCodePoint).join("")===span.exactQuote;
+ if(p===undefined||span.documentId!==doc.documentId||span.extractionId!==doc.extractionId||span.privateFileDigest!==doc.privateFileDigest||span.sourceTextDigest!==hash(p))return false;
+ let offset=0;
+ for(const [i,line] of p.split("\n").entries()){
+  const end=offset+Array.from(line).length;
+  if(span.blockId===`p${span.pageNumber}-l${i+1}`)return span.startCodePoint===offset&&span.endCodePoint===end&&span.exactQuote===line;
+  offset=end+1;
+ }
+ return false;
 }
 export function compareDocuments(before:ExtractedPdf,after:ExtractedPdf){
  const findings:Finding[]=[],coverage:Record<string,string>={};

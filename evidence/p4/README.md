@@ -30,3 +30,7 @@ The last command uses a running local Ollama server and the exact model above. E
 ## Independent reviewer
 
 Second team member: label the 20 pairs in reviewer-packet.json without opening the answer key or results. For each pair list expected findings and source lines, note uncertain cases, then compare with the frozen labels and record disagreements. This required human step is pending. Do not claim full P4 acceptance until it is resolved or the owner explicitly authorizes a scope change. Parser isolation has tested file/network denial but is not a complete OS security audit; native allocations are not hard-capped by the Node heap setting.
+
+## Owner-approved final review scope (3 December 2026)
+
+The owner waived independent human labeling for the competition MVP. The non-blinded AI review in `ai-review-2026-12-03.json` matches all 20 expected finding sets. This is not human consensus or a new blind holdout. Hardened evidence resolution to enforce exact line identities and integer, nonnegative, line-aligned offsets; adversarial regression covers forged block IDs and invalid ranges. The original recorded benchmark is preserved. See `evaluation-final-ai-review.json` for the rerun after hardening.

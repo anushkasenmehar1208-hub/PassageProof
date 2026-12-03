@@ -41,3 +41,12 @@ test("analysis: invalid or unavailable model cannot invent findings or suppress 
  const z=compareDocuments(a,fixture(base,["Unreliable extraction"]));assert.equal(z.status,"needs_manual_review");
  assert.equal((await assistReport(z,a,b,async()=>{throw Error("must not call");})).modelRunStatus,"not_run");
 });
+
+test("analysis: reject forged line identity and out-of-range evidence offsets",()=>{
+ const a=fixture(base),b=fixture([base[0]!,"Salary: USD 900 per month",base[2]!]);
+ const span=compareDocuments(a,b).findings[0]!.beforeEvidence[0]!;
+ assert(resolves(span,a));
+ for(const change of [{blockId:"p1-l99"},{blockId:"p1-l1"},{startCodePoint:-1},{endCodePoint:Infinity},{startCodePoint:span.startCodePoint+0.5},{pageNumber:1.5},{endCodePoint:span.endCodePoint+1}])assert(!resolves({...span,...change},a));
+ const last=compareDocuments(a,fixture([...base.slice(0,2),"Received fee: USD 120 total"])).findings[0]!.beforeEvidence[0]!;
+ assert(!resolves({...last,endCodePoint:last.endCodePoint+1000},a));
+});
