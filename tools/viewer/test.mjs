@@ -7,7 +7,7 @@ import {homedir} from "node:os";
 import {join} from "node:path";
 import {createVerificationBundle} from "../../dist/src/storage/bundle.js";
 import {buildSyntheticFixture} from "../../dist/src/cardano/phase3-demo.js";
-import {compareDocuments} from "../../dist/src/analysis/compare.js";
+import {compareDocuments,resolves} from "../../dist/src/analysis/compare.js";
 import {extractPdf} from "../../dist/src/analysis/pdf.js";
 import {syntheticPdf} from "../analysis/synthetic-pdf.mjs";
 const bin=process.env.PP_CHROMIUM||join(homedir(),"Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell");
@@ -106,6 +106,11 @@ try{
  const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Export evidence"}).click()]);
  assert.equal(download.suggestedFilename(),"passageproof-private-evidence.json");
  const data=JSON.parse(readFileSync(await download.path(),"utf8"));assert.equal(data.report.findings[0].category,"salary");
+ for(const k of ["comparisonId","inputVersionIds","inputDigests","parserVersion","rulesVersion","promptVersion"])assert.deepEqual(data.report[k],report[k]);
+ for(const f of data.report.findings){assert(f.beforeEvidence.every(s=>resolves(s,a)));assert(f.afterEvidence.every(s=>resolves(s,b)));}
+ await page.locator("#report").setInputFiles({name:"exported.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+ await page.getByRole("button",{name:"Open report"}).click();await page.locator("blockquote").filter({hasText:"Salary: USD 900 per month"}).waitFor();assert(await page.getByRole("button",{name:"Export evidence"}).isDisabled());
+ console.log("PASS: downloaded evidence retains exact source provenance, resolves to both original extractions and reopens with fresh consent.");
  // A second import requires fresh consent; malformed cross-run citations fail closed.
  await page.getByRole("checkbox").check();
  const invalid=structuredClone(report);invalid.findings[0].beforeEvidence[0].documentId="different-run";

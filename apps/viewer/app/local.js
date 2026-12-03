@@ -48,21 +48,47 @@ export async function inspectBundle(bundle,pdfFile){
  }catch(e){return {...empty,notice:"Bundle rejected: "+(e instanceof Error?e.message:"invalid input")}}
 }
 const str=(s,n=1000)=>typeof s==="string"&&s.length<=n;
+const id=s=>typeof s==="string"&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(s);
+const digest=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 export function inspectReport(r){
- ensure(r?.schemaVersion==="1"&&["complete","partial","needs_manual_review","failed"].includes(r.status)&&Array.isArray(r.findings)&&r.findings.length<=30&&Array.isArray(r.inputVersionIds)&&r.inputVersionIds.length===2&&r.inputVersionIds.every(x=>str(x,128))&&Array.isArray(r.inputDigests)&&r.inputDigests.length===2&&r.inputDigests.every(x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x))&&r.inputVersionIds[0]!==r.inputVersionIds[1],"Unsupported comparison report");
+ // Exported real reports can be re-opened, but an illustrative example is not source evidence.
+ if(r?.schemaVersion==="viewer-evidence-1"){
+  ensure(r.source==="local imported report"&&r.report?.schemaVersion==="1","Unsupported evidence export");r=r.report;
+ }
+ ensure(r?.schemaVersion==="1"&&id(r.comparisonId)&&["complete","partial","needs_manual_review","failed"].includes(r.status)&&Array.isArray(r.findings)&&r.findings.length<=3&&Array.isArray(r.inputVersionIds)&&r.inputVersionIds.length===2&&r.inputVersionIds.every(id)&&Array.isArray(r.inputDigests)&&r.inputDigests.length===2&&r.inputDigests.every(digest)&&r.inputVersionIds[0]!==r.inputVersionIds[1]&&[r.parserVersion,r.rulesVersion,r.promptVersion].every(x=>str(x,128)&&x.trim()),"Unsupported comparison report");
+ const ids=new Set(),categories=new Set(),extractionIds=[null,null],pages=[new Map(),new Map()];
  const safe=r.findings.map(f=>{
-  ensure(["salary","fee","employer"].includes(f.category)&&["changed","uncertain"].includes(f.change)&&["high","medium","low"].includes(f.reviewPriority)&&str(f.explanation,1000)&&["deterministic","model_assisted"].includes(f.method),"Malformed finding");
-  const spans=(list,side)=>{ensure(Array.isArray(list)&&list.length<=64,"Too many spans");return list.map(s=>{ensure(s.documentId===r.inputVersionIds[side]&&s.privateFileDigest===r.inputDigests[side]&&Number.isInteger(s.pageNumber)&&s.pageNumber>=1&&s.pageNumber<=20&&Number.isInteger(s.startCodePoint)&&Number.isInteger(s.endCodePoint)&&s.startCodePoint>=0&&s.endCodePoint>s.startCodePoint&&s.endCodePoint<=100000&&str(s.exactQuote,10000)&&Array.from(s.exactQuote).length===s.endCodePoint-s.startCodePoint,"Invalid report evidence");return {pageNumber:s.pageNumber,exactQuote:s.exactQuote}})};
+  ensure(f&&id(f.id)&&!ids.has(f.id)&&!categories.has(f.category)&&["salary","fee","employer"].includes(f.category)&&["changed","uncertain"].includes(f.change)&&["high","medium","low"].includes(f.reviewPriority)&&str(f.explanation,1000)&&["deterministic","model_assisted"].includes(f.method),"Malformed or duplicate finding");
+  ids.add(f.id);categories.add(f.category);
+  const spans=(list,side)=>{
+   ensure(Array.isArray(list)&&list.length<=64,"Too many spans");const seen=new Set();
+   return list.map(s=>{
+    ensure(s&&s.documentId===r.inputVersionIds[side]&&s.privateFileDigest===r.inputDigests[side]&&id(s.extractionId)&&digest(s.sourceTextDigest)&&Number.isSafeInteger(s.pageNumber)&&s.pageNumber>=1&&s.pageNumber<=20&&typeof s.blockId==="string"&&new RegExp("^p"+s.pageNumber+"-l[1-9][0-9]{0,5}$").test(s.blockId)&&!seen.has(s.blockId)&&Number.isSafeInteger(s.startCodePoint)&&Number.isSafeInteger(s.endCodePoint)&&s.startCodePoint>=0&&s.endCodePoint>s.startCodePoint&&s.endCodePoint<=100000&&str(s.exactQuote,10000)&&!/[\r\n]/.test(s.exactQuote)&&Array.from(s.exactQuote).length===s.endCodePoint-s.startCodePoint,"Invalid report evidence");
+    seen.add(s.blockId);
+    ensure(extractionIds[side]===null||extractionIds[side]===s.extractionId,"Conflicting extraction identity");extractionIds[side]=s.extractionId;
+    const page=pages[side].get(s.pageNumber)??{digest:s.sourceTextDigest,blocks:new Map()};
+    ensure(page.digest===s.sourceTextDigest,"Conflicting page digest");
+    const line=Number(s.blockId.split("-l")[1]);
+    ensure((line===1?s.startCodePoint===0:s.startCodePoint>=line-1),"Invalid line offset");
+    for(const [otherLine,other] of page.blocks){
+     ensure(otherLine===line?other.start===s.startCodePoint&&other.end===s.endCodePoint&&other.quote===s.exactQuote:otherLine<line?other.end<s.startCodePoint:s.endCodePoint<other.start,"Conflicting evidence blocks");
+    }
+    page.blocks.set(line,{start:s.startCodePoint,end:s.endCodePoint,quote:s.exactQuote});pages[side].set(s.pageNumber,page);
+    return {documentId:s.documentId,privateFileDigest:s.privateFileDigest,extractionId:s.extractionId,pageNumber:s.pageNumber,blockId:s.blockId,startCodePoint:s.startCodePoint,endCodePoint:s.endCodePoint,exactQuote:s.exactQuote,sourceTextDigest:s.sourceTextDigest};
+   });
+  };
   const beforeEvidence=spans(f.beforeEvidence,0),afterEvidence=spans(f.afterEvidence,1);
   ensure(f.change!=="changed"||(beforeEvidence.length>0&&afterEvidence.length>0),"Changed finding lacks evidence");
-  return {category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence,afterEvidence,method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
+  return {id:f.id,category:f.category,change:f.change,reviewPriority:f.reviewPriority,explanation:f.explanation,beforeEvidence,afterEvidence,method:f.method,reviewQuestion:str(f.reviewQuestion,200)?f.reviewQuestion:null};
  });
  ensure(Array.isArray(r.extractionWarnings)&&r.extractionWarnings.length<=40&&r.extractionWarnings.every(w=>str(w,500)&&w.trim()),"Malformed extraction warnings");
  ensure(["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus),"Malformed model status");
  ensure(!safe.some(f=>f.method==="model_assisted")||r.modelRunStatus==="succeeded","Inconsistent model evidence");
+ ensure(extractionIds[0]===null||extractionIds[1]===null||extractionIds[0]!==extractionIds[1],"Conflicting extraction identity");
  const extractionWarnings=[...r.extractionWarnings];
  const status=r.status==="complete"?(extractionWarnings.length?"needs_manual_review":safe.some(f=>f.change==="uncertain")||["unavailable","invalid_output"].includes(r.modelRunStatus)?"partial":"complete"):r.status;
- return {status,findings:safe,extractionWarnings,modelRunStatus:["succeeded","unavailable","invalid_output","not_run"].includes(r.modelRunStatus)?r.modelRunStatus:"unknown"};
+ // Explicit allowlist: do not export arbitrary imported attributes or imply source authentication.
+ return {schemaVersion:"1",comparisonId:r.comparisonId,inputVersionIds:[...r.inputVersionIds],inputDigests:[...r.inputDigests],parserVersion:r.parserVersion,rulesVersion:r.rulesVersion,promptVersion:r.promptVersion,status,findings:safe,extractionWarnings,modelRunStatus:r.modelRunStatus};
 }
 
 
