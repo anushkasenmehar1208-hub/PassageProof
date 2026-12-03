@@ -1,0 +1,74 @@
+{
+  "checkedAt": "2026-12-03T04:35:47.965Z",
+  "checkedAtAsiaColombo": "2026-12-03T10:05:47.965+05:30",
+  "scope": "sanitized public-network readiness; no wallet signing or wallet broadcast",
+  "preprod": {
+    "blockfrostAccount": "registration rejected because new registrations are closed",
+    "credentialConfigured": false,
+    "faucet": {
+      "addressFingerprintSha256": "c12da9dfb957aa85542503ee330f28b57d465f35f8bc1008df03f22b70710349",
+      "amountTnight": 5000,
+      "receiptTransactionId": "00ab1baca32f114a5b2b240e83c6b19986f303710399bd562e927fbb3c566ebaa9",
+      "status": "faucet reported submitted; wallet sync and chain confirmation not verified"
+    },
+    "wallet": {
+      "keychainService": "org.lunafy.passageproof.midnight-preprod.v1",
+      "networkId": "preprod",
+      "secretPrinted": false
+    }
+  },
+  "preview": {
+    "credentialsRequired": false,
+    "eligibility": "UniHack organizer lists free tNIGHT from Preprod or Preview and requires test networks",
+    "faucet": {
+      "elapsedMs": 359,
+      "status": 200
+    },
+    "indexerGraphql": {
+      "elapsedMs": 754,
+      "responseMatched": true,
+      "status": 200,
+      "url": "https://indexer.preview.midnight.network/api/v4/graphql"
+    },
+    "nodeRpc": {
+      "elapsedMs": 1209,
+      "isSyncing": false,
+      "peers": 13,
+      "status": 200,
+      "url": "https://rpc.preview.midnight.network"
+    },
+    "wallet": {
+      "addressFingerprintSha256": "93ea8ce4af9049ff8b3e751f250c259e675dd09aae1ca478b3bb4c4bbf99a77e",
+      "keychainService": "org.lunafy.passageproof.midnight-preview.v1",
+      "networkId": "preview",
+      "secretPrinted": false
+    }
+  },
+  "proofServer": {
+    "requiredVersion": "9.0.2",
+    "runtimeAvailable": false,
+    "reason": "official setup requires Docker; Docker, Podman and Colima are absent and only 12 GiB disk remains"
+  },
+  "sdk": {
+    "compactRuntime": "0.21.0",
+    "compactToolchain": "0.36.1",
+    "indexer": "4.4.101",
+    "ledgerPackage": "1.0.2",
+    "midnightJs": "5.0.1",
+    "proofServer": "9.0.2",
+    "walletSdk": "2.0.1"
+  },
+  "sources": [
+    "https://docs.midnight.network/relnotes/network",
+    "https://docs.midnight.network/relnotes/ledger-9",
+    "https://docs.midnight.network/getting-started/installation",
+    "https://docs.midnight.network/guides/acquire-tokens",
+    "https://www.coinceylon.com/unihack2026/"
+  ],
+  "limitations": [
+    "Preview evidence cannot satisfy or be relabeled as Preprod acceptance.",
+    "No Preview faucet request, DUST registration, contract deployment, proof call, revocation, signing or broadcast was performed.",
+    "The Preprod faucet receipt is not a wallet-sync or chain-confirmation result.",
+    "Ten moderate transitive advisories remain in the pinned optional SDK graph."
+  ]
+}

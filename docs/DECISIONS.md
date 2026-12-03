@@ -228,6 +228,14 @@ Keep a separate verifier process and the Ledger 9 defaults for contract proofs, 
 
 Pin the December 2026 Ledger 9 stack and official Preprod endpoints in the isolated Midnight package, but fail closed without a Blockfrost Preprod project token. Local verification does not authorize or imply public-network signing, submission or confirmation. Public Phase 6 acceptance still requires owner-approved credentials, separate exact transaction approvals, accepted Preprod receipts and independent current-state reread. Ten moderate transitive advisories remain in the officially pinned SDK dependency graph; do not force npm's incompatible 4.x downgrade.
 
+### ADR-029 — Preserve Preprod while adding a labeled Preview fallback
+
+Blockfrost stopped accepting new accounts before PassageProof could create the approved Midnight Preprod project token. The official Midnight environment reference still requires Blockfrost credentials for Preprod, while its Preview RPC and indexer remain public and credential-free. On 3 December, read-only probes verified the current official Preview RPC, GraphQL indexer and faucet; the UniHack organizer explicitly lists either Preview or Preprod faucet tokens and test-network-only development.
+
+Keep `preprod-config.mjs` unchanged and fail closed without its network-specific token. Add a separate `preview-config.mjs`, a distinct Keychain-backed Preview wallet and explicit network labels in evidence. Use the same officially supported Ledger 9 client set. Preview may provide additional public-network evidence, but cannot satisfy or be reported as Preprod acceptance. Require separate approval for every exact wallet signature and broadcast on either network.
+
+Do not install a container runtime merely to erase this blocker: the official proof server requires Docker, none of Docker/Podman/Colima is installed, and the host has only 12 GiB free. Reassess resource-safe proof-server setup before any DUST registration or contract transaction. The optional feature remains omittable from the competition release candidate.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.
