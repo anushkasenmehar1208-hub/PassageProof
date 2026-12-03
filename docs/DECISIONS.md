@@ -242,6 +242,12 @@ An initial read-only Preview run connected all three indexer clients in 4.3 seco
 
 Require the WalletFacade itself to reach `isSynced=true` under a bounded run before preparing faucet-dependent DUST work. Use the current official Preview HTTP indexer, its documented `/api/v4/graphql/ws` subscription route, the Preview RPC converted to WebSocket as specified by the wallet guide, Wallet SDK 2.0.1 and the loopback proof server. The accepted read-only run completed in 597.4 seconds, used 1.009 GB peak RSS and zero swaps, and stopped cleanly without the premature-closure errors. It derived keys from the Preview Keychain item in memory, printed only address fingerprints, zeroed seed buffers, and did not sign or submit. Full sync is network compatibility evidence only; it is not funding, DUST, contract, proof-transaction, revocation or Preprod acceptance.
 
+### ADR-031 — Separate DUST intent estimation from signing and submission
+
+The official Preview faucet issued 5,000 tNIGHT in transaction `00341430f8f00006e6f7d0ccc7c1b710b7c85bbc1e974a38c4447c932a54d90d25`. Wallet SDK 2.0.1 independently observed `5000000000` raw NIGHT and one unregistered output. Treat the faucet page as a receipt and the positive SDK balance as funding evidence; neither is a DUST registration or contract receipt.
+
+Use the SDK's observation-only `estimateRegistration` before seeking authorization. Do not call `registerNightUtxosForDustGeneration` during preparation because that method builds and signs the registration transaction through its callback. The read-only estimate identified input `e2f1fb4ec7317792fd1ce848e21e05c00d07b98934c0b8cc5221e0310353d4ef#0`, value `5000000000`, the dedicated wallet and DUST-receiver fingerprints, and a fee of `661713259935196` raw DUST units; projected generated DUST already exceeded the fee. It completed in 717.9 seconds at 423.8 MB peak RSS with zero swaps. Require an exact approval before invoking the signing callback, then a separate approval before submitting the resulting immutable signed transaction. A fee estimate is time-dependent and not the final transaction hash or acceptance evidence.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

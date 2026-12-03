@@ -7,7 +7,9 @@
     "test": "node --test fee-cap.test.mjs challenge.test.mjs preprod-config.test.mjs preview-config.test.mjs wallet-keychain.test.mjs",
     "test:offline-ledger": "node offline-roundtrip.mjs",
     "test:preview-readiness": "node preview-readiness.mjs",
-    "test:preview-wallet-connect": "node preview-wallet-connect.mjs"
+    "test:preview-wallet-connect": "node preview-wallet-connect.mjs",
+    "test:preview-wallet-funded": "node preview-wallet-connect.mjs --require-funded",
+    "test:preview-dust-intent": "node preview-wallet-connect.mjs --estimate-registration"
   },
   "engines": {
     "node": "24.22.3"
@@ -21,6 +23,7 @@
     "@midnight-ntwrk/midnight-js-types": "5.0.1",
     "@midnightntwrk/ledger-v9": "1.0.2",
     "@midnightntwrk/wallet-sdk": "2.0.1",
-    "@midnightntwrk/zkir-v3": "3.2.1"
+    "@midnightntwrk/zkir-v3": "3.2.1",
+    "ws": "8.23.1"
   }
 }

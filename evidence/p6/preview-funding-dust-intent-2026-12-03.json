@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-03T16:39:00+05:30",
+  "network": "preview",
+  "preprodAcceptance": false,
+  "faucet": {
+    "url": "https://midnight-tmnight-preview.nethermind.dev/",
+    "amount": "5000 tNIGHT",
+    "receiptTransactionId": "00341430f8f00006e6f7d0ccc7c1b710b7c85bbc1e974a38c4447c932a54d90d25"
+  },
+  "walletObservation": {
+    "command": "/usr/bin/time -lp npm run test:preview-wallet-funded",
+    "walletSdkVersion": "2.0.1",
+    "ledgerVersion": "1.0.2",
+    "nightBalanceRaw": "5000000000",
+    "nightBalance": "5000.000000",
+    "unregisteredNightUtxos": 1,
+    "elapsedMs": 6007,
+    "wallSeconds": 15.51,
+    "maximumResidentSetBytes": 400637952,
+    "swaps": 0,
+    "exitCode": 0
+  },
+  "registrationIntent": {
+    "command": "/usr/bin/time -lp npm run test:preview-dust-intent",
+    "input": "e2f1fb4ec7317792fd1ce848e21e05c00d07b98934c0b8cc5221e0310353d4ef#0",
+    "inputValueRaw": "5000000000",
+    "ownerFingerprint": "93ea8ce4af9049ff8b3e751f250c259e675dd09aae1ca478b3bb4c4bbf99a77e",
+    "dustReceiverFingerprint": "2d7a8e7e8520e9727b0e756c194da9070f83640fa3523aadffb16135e2348efc",
+    "estimatedFeeRaw": "661713259935196",
+    "generatedNowRaw": "6985615000000000",
+    "maxCapRaw": "25000000000000000000",
+    "elapsedMs": 717926,
+    "wallSeconds": 720.77,
+    "maximumResidentSetBytes": 423788544,
+    "swaps": 0,
+    "exitCode": 0,
+    "observationOnly": true,
+    "transactionBuilt": false,
+    "signingInvoked": false,
+    "submitted": false
+  },
+  "tests": {
+    "command": "npm test",
+    "passed": 13,
+    "failed": 0,
+    "rootCommand": "npm test",
+    "rootPassed": 242,
+    "rootFailed": 0,
+    "aikenCommand": "aiken fmt --check && aiken check",
+    "aikenPassed": 219,
+    "aikenFailed": 0,
+    "gitleaksCommand": "gitleaks git --staged --redact=100 --no-banner",
+    "gitleaksFindings": 0,
+    "diffCheck": "passed"
+  },
+  "security": {
+    "seedPrinted": false,
+    "mainnet": false,
+    "moneySpent": false,
+    "signingAuthorized": false,
+    "broadcastAuthorized": false
+  },
+  "remainingDependencyAdvisories": {
+    "moderate": 10,
+    "high": 0,
+    "critical": 0,
+    "disposition": "Official pinned SDK transitive graph; incompatible Midnight.js 4.x force-fix rejected."
+  }
+}
