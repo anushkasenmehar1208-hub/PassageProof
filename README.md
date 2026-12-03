@@ -2,7 +2,7 @@
 
 Privacy-preserving document provenance and comparison for Sri Lankan migrant workers. Team Lunafy's proposed UniHack 2026 prototype helps a worker check who signed a document, whether its bytes changed, which revision is current, and which employment terms deserve review.
 
-**Current milestone: Phase 7 release preparation, not final acceptance.** Confirmed Cardano Preprod pilot issuance and revision, independent live verification, a local browser and real local-model comparison are working. New issuer lifecycle scripts remain locally tested only; Midnight generated a genuine local proof but is not deployed or independently verified on-chain. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for current gates.
+**Current milestone: Phase 7 release preparation, not final acceptance.** Confirmed Cardano Preprod pilot issuance and revision, independent live verification, a local browser and real local-model comparison are working. New issuer lifecycle scripts remain locally tested only; Midnight generated and independently verified genuine local proofs and synchronized an official Preview wallet, but has no accepted public proof transaction. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for current gates.
 
 ## What the prototype will demonstrate
 
@@ -10,7 +10,7 @@ Privacy-preserving document provenance and comparison for Sri Lankan migrant wor
 2. The deployed Cardano Preprod pilot enforces authorized issuance and sequential revisions. New Aiken lifecycle candidates add suspension, rotation and revocation locally; **their on-chain behavior has not been demonstrated or deployed**.
 3. A worker checks a document without owning a wallet. Phase 2's independent live verifier authenticates the confirmed chain. The new portable bundle's self-computed SHA-256 checksum provides accidental-tamper detection only; an unanchored bundle yields `UNKNOWN`, not trusted blockchain verification.
 4. A local comparison report points to exact source passages for changed salary, fees and employer. AI explanations remain advisory; broad clause analysis is deferred.
-5. Optional Midnight research has produced a genuine local proof for a private agreed-fee bound; independent verification and network deployment are not yet accepted.
+5. Optional Midnight research has produced a genuine local proof for a private agreed-fee bound with separate-process verification; public-network deployment is not yet accepted.
 
 **Cryptographic verification does not establish legal authenticity.** A valid signature identifies a key; onboarding evidence determines how that key is associated with an organization. Neither a blockchain record nor an AI report officially verifies a job, employer, visa, or recruitment agency. Documents, names, passport numbers, salaries, private hashes, and commitment openings must stay off public chains.
 

@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test fee-cap.test.mjs challenge.test.mjs preprod-config.test.mjs preview-config.test.mjs wallet-keychain.test.mjs",
     "test:offline-ledger": "node offline-roundtrip.mjs",
-    "test:preview-readiness": "node preview-readiness.mjs"
+    "test:preview-readiness": "node preview-readiness.mjs",
+    "test:preview-wallet-connect": "node preview-wallet-connect.mjs"
   },
   "engines": {
     "node": "24.22.3"

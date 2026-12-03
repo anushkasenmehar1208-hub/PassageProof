@@ -234,7 +234,13 @@ Blockfrost stopped accepting new accounts before PassageProof could create the a
 
 Keep `preprod-config.mjs` unchanged and fail closed without its network-specific token. Add a separate `preview-config.mjs`, a distinct Keychain-backed Preview wallet and explicit network labels in evidence. Use the same officially supported Ledger 9 client set. Preview may provide additional public-network evidence, but cannot satisfy or be reported as Preprod acceptance. Require separate approval for every exact wallet signature and broadcast on either network.
 
-Do not install a container runtime merely to erase this blocker: the official proof server requires Docker, none of Docker/Podman/Colima is installed, and the host has only 12 GiB free. Reassess resource-safe proof-server setup before any DUST registration or contract transaction. The optional feature remains omittable from the competition release candidate.
+Install a narrowly scoped container runtime only if it fits the optional-feature resource budget. The exercised choice is a separate Colima profile using Apple's Virtualization Framework, Docker runtime, no host mount, 2 CPUs, 4 GiB VM memory and a sparse 4 GiB disk. Bind proof-server 9.0.2 to loopback only and cap its container at 2 CPUs, 3 GiB memory and 256 processes. The optional feature remains omittable from the competition release candidate.
+
+### ADR-030 — Require complete Preview wallet synchronization before transaction preparation
+
+An initial read-only Preview run connected all three indexer clients in 4.3 seconds, then stopped while the node client was still initializing. Wallet SDK logs consequently reported WebSocket normal closures and a fatal initialization message even though the process had already printed a connectivity result. A socket-ready checkpoint is insufficient public-network compatibility evidence.
+
+Require the WalletFacade itself to reach `isSynced=true` under a bounded run before preparing faucet-dependent DUST work. Use the current official Preview HTTP indexer, its documented `/api/v4/graphql/ws` subscription route, the Preview RPC converted to WebSocket as specified by the wallet guide, Wallet SDK 2.0.1 and the loopback proof server. The accepted read-only run completed in 597.4 seconds, used 1.009 GB peak RSS and zero swaps, and stopped cleanly without the premature-closure errors. It derived keys from the Preview Keychain item in memory, printed only address fingerprints, zeroed seed buffers, and did not sign or submit. Full sync is network compatibility evidence only; it is not funding, DUST, contract, proof-transaction, revocation or Preprod acceptance.
 
 ## Official-source verification register
 

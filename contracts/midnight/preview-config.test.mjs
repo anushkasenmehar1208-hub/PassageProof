@@ -12,6 +12,10 @@ test("Preview configuration uses credential-free official Ledger 9 endpoints", (
     "https://indexer.preview.midnight.network/api/v4/graphql",
   );
   assert.equal(
+    config.endpoints.indexerWebSocket,
+    "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
+  );
+  assert.equal(
     config.endpoints.faucet,
     "https://midnight-tmnight-preview.nethermind.dev/",
   );

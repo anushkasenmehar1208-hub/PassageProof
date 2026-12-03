@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-03T05:49:35Z",
+  "environment": {
+    "host": "macOS arm64",
+    "network": "preview",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "walletSdk": "2.0.1",
+    "proofServer": "9.0.2"
+  },
+  "officialEndpoints": {
+    "indexerHttp": "https://indexer.preview.midnight.network/api/v4/graphql",
+    "indexerWebSocket": "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
+    "nodeRpc": "https://rpc.preview.midnight.network",
+    "proofServer": "http://127.0.0.1:6300"
+  },
+  "proofServerRuntime": {
+    "image": "midnightntwrk/proof-server:9.0.2",
+    "repoDigest": "sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64",
+    "architecture": "aarch64",
+    "hostBinding": "127.0.0.1:6300",
+    "cpuLimit": 2,
+    "memoryLimitBytes": 3221225472,
+    "pidLimit": 256,
+    "healthStatus": "ok",
+    "ready": true,
+    "idleMemory": "6.047 MiB",
+    "colimaActualDiskUsage": "1.3 GiB",
+    "hostFreeDisk": "14 GiB"
+  },
+  "walletSync": {
+    "command": "PATH=<pinned-node-24.22.3>:$PATH /usr/bin/time -l npm run test:preview-wallet-connect",
+    "exitCode": 0,
+    "elapsedMs": 597412,
+    "wallSeconds": 600.91,
+    "maximumResidentBytes": 1009090560,
+    "swaps": 0,
+    "connected": {
+      "shielded": true,
+      "unshielded": true,
+      "dust": true
+    },
+    "facadeSynced": true,
+    "unshieldedAddressFingerprint": "93ea8ce4af9049ff8b3e751f250c259e675dd09aae1ca478b3bb4c4bbf99a77e",
+    "dustAddressFingerprint": "2d7a8e7e8520e9727b0e756c194da9070f83640fa3523aadffb16135e2348efc",
+    "readOnly": true,
+    "signed": false,
+    "submitted": false,
+    "secretPrinted": false
+  },
+  "limitations": [
+    "This is Preview evidence and is not Preprod acceptance.",
+    "The Preview wallet has not requested faucet funds in this milestone.",
+    "No DUST registration, contract deployment, proof-bearing network transaction, revocation or independent chain reread has occurred.",
+    "The optional SDK dependency graph still has 10 moderate transitive advisories; incompatible 4.x downgrades were not applied."
+  ]
+}

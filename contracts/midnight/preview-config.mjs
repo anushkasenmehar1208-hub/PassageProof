@@ -11,6 +11,8 @@ const PINNED_VERSIONS = Object.freeze({
 
 const PREVIEW_ENDPOINTS = Object.freeze({
   indexer: "https://indexer.preview.midnight.network/api/v4/graphql",
+  indexerWebSocket:
+    "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
   node: "https://rpc.preview.midnight.network",
   faucet: "https://midnight-tmnight-preview.nethermind.dev/",
   proofServer: "http://127.0.0.1:6300",
