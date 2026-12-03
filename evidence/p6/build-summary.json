@@ -1,5 +1,5 @@
 {
-  "scope": "LOCAL_COMPILED_CIRCUITS_AND_GENUINE_RAW_WASM_PROOF_NOT_CHAIN_VERIFIED",
+  "scope": "LOCAL_COMPILED_CIRCUITS_AND_INDEPENDENT_OFFLINE_LEDGER_VERIFICATION_NOT_PUBLIC_TESTNET",
   "networkTarget": "preprod",
   "compiler": "0.36.1 (7fa3a117c 2026-11-11)",
   "language": "0.28.0",
@@ -72,7 +72,7 @@
     "proofSha256": "27fac4df17b559dcb778cc8ff7c51043a29c188fae529f086be56f8189560584",
     "publicParamsK": 13,
     "rawProofFormat": "midnight:proof[v5]",
-    "ledgerWrapperAndIndependentVerification": "NOT_TESTED",
+    "ledgerWrapperAndIndependentVerification": "PASSED_IN_SEPARATE_PROCESS_ON_OFFLINE_LEDGER_9",
     "privateOpeningAndSecretNotFoundInProof": true
   },
   "wasmPackages": {
@@ -80,5 +80,14 @@
     "@midnightntwrk/ledger-v9": "1.0.2"
   },
   "srsSha256": "d3324910969c4cc54143b8045b649e5c3a4bd5fb7b8f85fe1b770f640ce1c803",
-  "newDependencyAudit": "unavailable: registry socket hang up; not passed"
+  "newDependencyAudit": "10 moderate transitive advisories in the officially pinned Midnight.js 5.0.1/Wallet SDK 2.0.1 graph; npm audit suggests incompatible 4.x downgrades, so no force-fix applied",
+  "independentOfflineLedger": {
+    "result": "PASS",
+    "evidence": "evidence/p6/independent-ledger-verification.json",
+    "proofBytes": 5420,
+    "separateProcessElapsedMs": 320,
+    "strictVerifierElapsedMs": 157,
+    "timeoutMs": 15000,
+    "publicTestnet": false
+  }
 }

@@ -220,6 +220,14 @@ The vault uses a separately held 32-byte key and AES-256-GCM with fresh nonces a
 
 Phase 3 local test acceptance is distinct from the real recovery/revocation receipts and replacement-contract deployment demanded by ROADMAP/TESTING; those require separate owner approvals and must remain pending.
 
+### ADR-028 — Separate offline Ledger 9 verification without weakening proof checks
+
+The first P6 transaction harness generated and applied real versioned proofs locally, but its child verifier timed out after 45 seconds. Profiling showed the child repeatedly invoked `wellFormed` while searching thousands of possible proof-byte mutations. The timeout measured that adversarial-search algorithm, not normal proof verification. Increasing the timeout alone would hide the defect.
+
+Keep a separate verifier process and the Ledger 9 defaults for contract proofs, native proofs, signatures and limits. Disable only balancing in the explicitly local harness because it has no wallet or DUST inputs. Test proof tampering by directly altering the versioned proof header and requiring canonical rejection, then cryptographically verify the untouched proof-bearing transaction exactly once. Retain a bounded 15-second child timeout. The accepted run verified deploy/register/fee-cap/revoke in 157ms inside a 320ms child process; proof generation remained the dominant 67.2 seconds.
+
+Pin the December 2026 Ledger 9 stack and official Preprod endpoints in the isolated Midnight package, but fail closed without a Blockfrost Preprod project token. Local verification does not authorize or imply public-network signing, submission or confirmation. Public Phase 6 acceptance still requires owner-approved credentials, separate exact transaction approvals, accepted Preprod receipts and independent current-state reread. Ten moderate transitive advisories remain in the officially pinned SDK dependency graph; do not force npm's incompatible 4.x downgrade.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

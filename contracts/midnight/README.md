@@ -1,6 +1,6 @@
 # Optional Phase 6 — private agreed fee cap
 
-Local compiled candidate with actual raw WASM proof generation; not a deployed or independently verified network contract.
+Local compiled candidate with genuine proof-bearing Ledger 9 transactions and separate-process cryptographic verification. This is an offline ledger result, not a deployed or independently reread public-network contract.
 
 Use the official Compact 0.36.1 Apple Silicon compiler (release SHA-256 in ../../evidence/p6/build-summary.json), language 0.28.0, Node 24.22.3 and runtime 0.21.0. Separate package and generated outputs keep the Cardano application unchanged.
 
@@ -10,6 +10,7 @@ From the repo root:
 npm --prefix contracts/midnight ci --ignore-scripts
 .toolchains/midnight-0.36.1/compactc contracts/midnight/fee-cap.compact contracts/midnight/generated
 (cd contracts/midnight && node --test fee-cap.test.mjs)
+(cd contracts/midnight && npm run test:offline-ledger)
 ```
 
 The full compile produces ZKIR and actual circuit proving/verifying keys. This is not proof generation. Runtime tests execute compiled circuits against local ledger state; no transaction is created, proved, or broadcast.
@@ -18,7 +19,7 @@ Public: opaque record ID, issuer-attested Cardano commitment link, immutable agr
 
 ## Next acceptance gate
 
-Current official Ledger 9 migration guide specifies Compact 0.36.1, runtime 0.21.0, Midnight.js 5.0.1, Wallet SDK 2.0.1, ledger-v9 1.0.2 and proof server 9.0.2. Only the compiler and Compact runtime have been installed/tested. The older cached compatibility page conflicts with the newer dated ledger 9 guide; verify exact network package versions before integration. Preprod provider endpoints now require a Midnight Preprod Blockfrost project token. No token or wallet configured in this spike. Docker/Podman/Colima not available; port 6300 refused connection. Mac had about 4 GiB free at final check; defer heavy Docker/VM installation rather than risk the core project. Do not use remote proving for private inputs. Before network acceptance: local proof-server version/digest validation, testnet-only wallet and approved deployment, actual proof generation/accepted transaction, independently reread expected contract record and challenge, inspect public transcript and logs, restart/timeout and expiry/replay/revocation tests. No mainnet, money or secret sharing.
+Official Ledger 9 guidance rechecked 3 December 2026 specifies Compact 0.36.1, runtime 0.21.0, Midnight.js 5.0.1, Wallet SDK 2.0.1, ledger-v9 1.0.2 and proof server 9.0.2. Those SDK versions are pinned in this isolated package. `preprod-config.mjs` pins network ID `preprod`, a 300-second transaction TTL, local proof server `127.0.0.1:6300`, and the official Blockfrost Preprod RPC/indexer endpoints; it fails closed without `BLOCKFROST_PROJECT_ID` and does not print it. No token or wallet is configured. The installed official dependency graph currently reports 10 moderate transitive advisories; npm's proposed fixes downgrade to incompatible Midnight.js 4.x, so they were not applied. Before network acceptance: owner-approved testnet-only credential access, local proof-server 9.0.2 validation, testnet wallet funding/DUST and separate signing/broadcast approval, accepted transactions, independent chain reread, protected witness persistence, restart/timeout and leakage review. No mainnet, money or secret sharing.
 
 References (checked 30 November 2026):
 - https://docs.midnight.network/relnotes/ledger-9
@@ -35,3 +36,11 @@ No live proof claim until all required acceptance tests pass.
 No Docker needed for local raw proof generation. Use Node 24.22.3 and the pinned package lock. The compiler produces ZKIR v3, so use @midnightntwrk/zkir-v3 3.2.1, not zkir-v2 2.2.0. Fetch public SRS file https://srs.midnight.network/bls_midnight_2p13 to .toolchains/midnight-0.36.1/srs/bls_midnight_2p13 and verify SHA-256 d3324910969c4cc54143b8045b649e5c3a4bd5fb7b8f85fe1b770f640ce1c803 (from official wallet-sdk-prover-client 2.0.1 KeyMaterial.js). No witness data is transmitted. Run from contracts/midnight: node --test fee-cap.test.mjs challenge.test.mjs; node local-prover.mjs.
 
 Actual WASM check and prove returned a 5413-byte raw v5 proof in 23569ms, check 8ms. Opening and issuer-secret byte sequences absent in proof; not a comprehensive leakage audit. Proof data never persisted. First attempted Ledger Proof.deserialize rejected raw v5 header because ledger expects a versioned wrapper. This is a format-boundary limitation, not an independent proof verification result. Still need SDK transaction wrapper/proof verification, live testnet acceptance, authenticated contract reader, durable protected witness store and restart/timeout test. ChallengeSession accepts only trusted reader inputs by design and reports MATCHED_AUTHENTICATED_INPUTS, not cryptographic verification. Pending challenges invalidated on restart; 120-second expiry, global on-chain nonce uniqueness, current/revoked/stale/mismatched results fail closed. Tests use synthetic inputs, not actual chain receipts. New npm audit attempt failed due to registry socket hang up; previous zero-advisory result does not cover new dependencies. See evidence/p6/build-summary.json.
+
+## Independent offline Ledger 9 verification (3 December 2026)
+
+`offline-roundtrip.mjs` builds versioned proof-bearing deploy, register, fee-cap and revoke transactions, applies them to a blank local Ledger 9 state, and sends only serialized public transactions to a fresh verifier process. The verifier reconstructs state, checks installed verifier keys, leaves contract/native proof, signature and limit checks enabled, rejects a tampered versioned proof, rejects replay before and after revocation, and confirms the terminal inactive record. Balancing alone is disabled because this harness has no wallet/DUST inputs.
+
+The reported 45-second timeout came from the old tamper-search loop repeatedly calling `wellFormed` for thousands of byte positions, not from a single proof verification. The replacement mutates the proof header directly, requires canonical rejection, then verifies the untouched proof once. Acceptance run: 69.40s total, register/prove/revoke generation 24.297s/22.314s/20.626s, separate verifier process 320ms, strict verifier 157ms, 467,697,664-byte maximum RSS and zero swaps. The independent timeout is now 15 seconds. Negative circuit checks cover incorrect record/public input, wrong opening, wrong amount, above-cap amount, replay and revoked proof. Exact reproduction and limitations are in `evidence/p6/independent-ledger-verification.json`.
+
+This completes genuine local independent cryptographic verification only. Full Phase 6 acceptance still requires separately authorized Preprod signing/broadcast, accepted proof and revoke transactions, an authenticated current-state reader and an independent public-chain reread.

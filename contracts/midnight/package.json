@@ -1,1 +1,24 @@
-{"name":"passageproof-midnight","version":"0.1.0","private":true,"type":"module","engines":{"node":"24.22.3"},"dependencies":{"@midnight-ntwrk/compact-runtime":"0.21.0","@midnightntwrk/ledger-v9":"1.0.2","@midnightntwrk/zkir-v3":"3.2.1"}}
+{
+  "name": "passageproof-midnight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test fee-cap.test.mjs challenge.test.mjs preprod-config.test.mjs",
+    "test:offline-ledger": "node offline-roundtrip.mjs"
+  },
+  "engines": {
+    "node": "24.22.3"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/midnight-js-contracts": "5.0.1",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-node-zk-config-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-types": "5.0.1",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/wallet-sdk": "2.0.1",
+    "@midnightntwrk/zkir-v3": "3.2.1"
+  }
+}
