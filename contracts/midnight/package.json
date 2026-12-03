@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test fee-cap.test.mjs challenge.test.mjs preprod-config.test.mjs preview-config.test.mjs wallet-keychain.test.mjs preview-dust-body-review.test.mjs preview-sync-checkpoint.test.mjs",
+    "test": "node --test fee-cap.test.mjs challenge.test.mjs preprod-config.test.mjs preview-config.test.mjs wallet-keychain.test.mjs preview-dust-body-review.test.mjs preview-sync-checkpoint.test.mjs preview-contract-reader.test.mjs",
     "test:offline-ledger": "node offline-roundtrip.mjs",
     "test:preview-readiness": "node preview-readiness.mjs",
     "test:preview-wallet-connect": "node preview-wallet-connect.mjs",
