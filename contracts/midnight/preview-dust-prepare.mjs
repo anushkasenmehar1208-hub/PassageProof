@@ -30,6 +30,7 @@ import {
   PREVIEW_WALLET_PROFILE,
   readKeychainSeed,
 } from "./wallet-keychain-lib.mjs";
+import { deriveCheckpointKey, loadCheckpoint } from "./preview-sync-checkpoint.mjs";
 
 const SYNC_TIMEOUT_MS = 900_000;
 const MAXIMUM_FEE_RAW = 1_000_000_000_000_000n;
@@ -110,6 +111,7 @@ function asPlainUtxoWithMeta({ utxo, meta }) {
 }
 
 const masterSeed = readKeychainSeed(PREVIEW_WALLET_PROFILE);
+const checkpointKey = deriveCheckpointKey(masterSeed);
 const seeds = WalletSeeds.fromMasterSeed(masterSeed);
 masterSeed.fill(0);
 
@@ -126,6 +128,14 @@ try {
     { kind: "schnorr", secret: seeds.unshielded },
     preview.networkId,
   );
+  // Checkpoints are acceleration hints, not confirmation. The existing full-sync
+  // and exact input/receiver checks below remain mandatory after restoration.
+  const saved = loadCheckpoint(
+    resolve("../../.toolchains/p6-preview-dust/checkpoint.enc"),
+    checkpointKey,
+    sha256(unshieldedKeystore.getBech32Address().asString()),
+  );
+  console.error(JSON.stringify({ stage: "restore", restored: !!saved, cursors: saved?.cursors ?? null }));
   const configuration = {
     networkId: preview.networkId,
     indexerClientConnection: {
@@ -146,12 +156,10 @@ try {
 
   wallet = await WalletFacade.init({
     configuration,
-    shielded: (config) => ShieldedWallet(config).startWithSeed(seeds.shielded),
-    unshielded: (config) =>
-      UnshieldedWallet(config).startWithPublicKey(
-        PublicKey.fromKeyStore(unshieldedKeystore),
-      ),
-    dust: (config) => DustWallet(config).startWithSeed(seeds.dust),
+    shielded: (config) => saved ? ShieldedWallet(config).restore(saved.snapshots.shielded) : ShieldedWallet(config).startWithSeed(seeds.shielded),
+    unshielded: (config) => saved ? UnshieldedWallet(config).restore(saved.snapshots.unshielded) :
+      UnshieldedWallet(config).startWithPublicKey(PublicKey.fromKeyStore(unshieldedKeystore)),
+    dust: (config) => saved ? DustWallet(config).restore(saved.snapshots.dust) : DustWallet(config).startWithSeed(seeds.dust),
   });
   await wallet.start(seeds);
   const state = await waitForFullSync(wallet);
@@ -370,6 +378,7 @@ try {
     try {
       if (wallet) await wallet.stop();
     } finally {
+      checkpointKey.fill(0);
       seeds.shielded.fill(0);
       seeds.unshielded.fill(0);
       seeds.dust.fill(0);

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,statSync,readFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {deriveCheckpointKey,sealCheckpoint,openCheckpoint,saveCheckpoint,loadCheckpoint} from "./preview-sync-checkpoint.mjs";
+const fp="a".repeat(64), key=deriveCheckpointKey(new Uint8Array(32).fill(19));
+const fixture=()=>({version:1,network:"preview",sdk:"2.0.1",walletFingerprint:fp,savedAt:Date.now(),snapshots:{shielded:"synthetic-shielded",unshielded:"synthetic-night",dust:"synthetic-dust"},cursors:{shielded:"5",unshielded:"8",dust:"3"}});
+test("encrypted cache round trip and random nonces",()=>{const a=fixture(),b=sealCheckpoint(a,key);assert.deepEqual(openCheckpoint(b,key,fp),a);assert(!b.includes(Buffer.from("synthetic-dust")));assert.notDeepEqual(b,sealCheckpoint(a,key));});
+test("reject tampering, wrong key, wrong wallet, stale and wrong network",()=>{const a=fixture(),b=sealCheckpoint(a,key);const bad=Buffer.from(b);bad[bad.length-1]^=1;assert.throws(()=>openCheckpoint(bad,key,fp));assert.throws(()=>openCheckpoint(b,deriveCheckpointKey(new Uint8Array(32).fill(20)),fp));assert.throws(()=>openCheckpoint(b,key,"b".repeat(64)));assert.throws(()=>openCheckpoint(sealCheckpoint({...a,savedAt:Date.now()-86400001},key),key,fp));assert.throws(()=>sealCheckpoint({...a,network:"preprod"},key));});
+test("owner-only atomic replacement and reload",()=>{const dir=mkdtempSync(join(tmpdir(),"pp-sync-"));try{const path=join(dir,"state.enc"),a=fixture();assert.equal(loadCheckpoint(path,key,fp),null);saveCheckpoint(path,key,a);assert.equal(statSync(path).mode&0o777,0o600);assert.deepEqual(loadCheckpoint(path,key,fp),a);const b={...a,cursors:{...a.cursors,dust:"9"}};saveCheckpoint(path,key,b);assert.deepEqual(loadCheckpoint(path,key,fp),b);assert(!readFileSync(path).includes(Buffer.from("synthetic-dust")));}finally{rmSync(dir,{recursive:true,force:true})}});
