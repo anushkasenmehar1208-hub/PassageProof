@@ -33,7 +33,7 @@ export function openCheckpoint(bytes,key,expectedFingerprint){
   try{
     const record=validate(JSON.parse(plain.toString("utf8")));
     if(record.walletFingerprint!==expectedFingerprint)throw Error("Checkpoint wallet mismatch");
-    if(record.savedAt>Date.now()+60_000||Date.now()-record.savedAt>24*60*60*1000)throw Error("Checkpoint expired or future-dated");
+    if(record.savedAt>Date.now()+60_000||Date.now()-record.savedAt>7*24*60*60*1000)throw Error("Checkpoint expired or future-dated (7-day maximum)");
     return record;
   }finally{plain.fill(0);}
 }

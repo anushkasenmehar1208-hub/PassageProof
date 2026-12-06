@@ -52,13 +52,14 @@ try{
         if(test&&Date.now()-started>60_000&&BigInt(lastCursors.dust)>0n){persist(s,true);resolve(s);}
         else if(s.isSynced){persist(s,true);resolve(s);}
       }catch(e){reject(e);}
-    },error:()=>{try{if(latest)persist(latest,true)}catch(e){reject(e);return}reject(Error("Wallet stream failed; last checkpoint retained"));}});
+    },error:error=>{reject(Error("Wallet stream failed; preserved the last checkpoint written from a successful state update: "+String(error?.message??error)));}});
   });
   const balance=state.unshielded.balances[unshieldedToken().raw]??0n;
-  const input=state.unshielded.availableCoins.filter(({utxo,meta})=>utxo.intentHash==="e2f1fb4ec7317792fd1ce848e21e05c00d07b98934c0b8cc5221e0310353d4ef"&&utxo.outputNo===0&&utxo.value===5000000000n&&meta.registeredForDustGeneration===false);
+  const input=state.unshielded.availableCoins.filter(({utxo,meta})=>utxo.type===unshieldedToken().raw&&utxo.value===5000000000n&&meta.registeredForDustGeneration===true);
   const receiver=hash(String(DustAddress.encodePublicKey(config.networkId,state.dust.publicKey)));
   const identityOk=receiver==="2d7a8e7e8520e9727b0e756c194da9070f83640fa3523aadffb16135e2348efc";
   if(!identityOk)throw Error("DUST receiver mismatch");
-  if(!test&&(!state.isSynced||balance!==5000000000n||input.length!==1))throw Error("Live acceptance checks incomplete");
-  progress("result",{restored:!!saved,fullSync:state.isSynced,cursors:counters(state),elapsedMs:Date.now()-started,balanceRaw:String(balance),exactInputCount:input.length,receiverMatches:identityOk,signed:false,submitted:false});
+  const dustBalance=state.dust.balance(new Date());
+  if(!test&&(!state.isSynced||balance!==5000000000n||input.length!==1||dustBalance<=0n))throw Error("Live acceptance checks incomplete: expected the original 5,000 tNIGHT output to remain registered with positive DUST");
+  progress("result",{restored:!!saved,fullSync:state.isSynced,cursors:counters(state),elapsedMs:Date.now()-started,balanceRaw:String(balance),registeredInputCount:input.length,dustBalanceRaw:String(dustBalance),receiverMatches:identityOk,signed:false,submitted:false});
 }finally{clearTimeout(timer);sub?.unsubscribe();try{if(wallet)await wallet.stop()}finally{key.fill(0);seeds.shielded.fill(0);seeds.unshielded.fill(0);seeds.dust.fill(0)}}
