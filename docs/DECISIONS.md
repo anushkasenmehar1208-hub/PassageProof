@@ -220,6 +220,34 @@ The vault uses a separately held 32-byte key and AES-256-GCM with fresh nonces a
 
 Phase 3 local test acceptance is distinct from the real recovery/revocation receipts and replacement-contract deployment demanded by ROADMAP/TESTING; those require separate owner approvals and must remain pending.
 
+### ADR-028 — Separate offline Ledger 9 verification without weakening proof checks
+
+The first P6 transaction harness generated and applied real versioned proofs locally, but its child verifier timed out after 45 seconds. Profiling showed the child repeatedly invoked `wellFormed` while searching thousands of possible proof-byte mutations. The timeout measured that adversarial-search algorithm, not normal proof verification. Increasing the timeout alone would hide the defect.
+
+Keep a separate verifier process and the Ledger 9 defaults for contract proofs, native proofs, signatures and limits. Disable only balancing in the explicitly local harness because it has no wallet or DUST inputs. Test proof tampering by directly altering the versioned proof header and requiring canonical rejection, then cryptographically verify the untouched proof-bearing transaction exactly once. Retain a bounded 15-second child timeout. The accepted run verified deploy/register/fee-cap/revoke in 157ms inside a 320ms child process; proof generation remained the dominant 67.2 seconds.
+
+Pin the December 2026 Ledger 9 stack and official Preprod endpoints in the isolated Midnight package, but fail closed without a Blockfrost Preprod project token. Local verification does not authorize or imply public-network signing, submission or confirmation. Public Phase 6 acceptance still requires owner-approved credentials, separate exact transaction approvals, accepted Preprod receipts and independent current-state reread. Ten moderate transitive advisories remain in the officially pinned SDK dependency graph; do not force npm's incompatible 4.x downgrade.
+
+### ADR-029 — Preserve Preprod while adding a labeled Preview fallback
+
+Blockfrost stopped accepting new accounts before PassageProof could create the approved Midnight Preprod project token. The official Midnight environment reference still requires Blockfrost credentials for Preprod, while its Preview RPC and indexer remain public and credential-free. On 3 December, read-only probes verified the current official Preview RPC, GraphQL indexer and faucet; the UniHack organizer explicitly lists either Preview or Preprod faucet tokens and test-network-only development.
+
+Keep `preprod-config.mjs` unchanged and fail closed without its network-specific token. Add a separate `preview-config.mjs`, a distinct Keychain-backed Preview wallet and explicit network labels in evidence. Use the same officially supported Ledger 9 client set. Preview may provide additional public-network evidence, but cannot satisfy or be reported as Preprod acceptance. Require separate approval for every exact wallet signature and broadcast on either network.
+
+Install a narrowly scoped container runtime only if it fits the optional-feature resource budget. The exercised choice is a separate Colima profile using Apple's Virtualization Framework, Docker runtime, no host mount, 2 CPUs, 4 GiB VM memory and a sparse 4 GiB disk. Bind proof-server 9.0.2 to loopback only and cap its container at 2 CPUs, 3 GiB memory and 256 processes. The optional feature remains omittable from the competition release candidate.
+
+### ADR-030 — Require complete Preview wallet synchronization before transaction preparation
+
+An initial read-only Preview run connected all three indexer clients in 4.3 seconds, then stopped while the node client was still initializing. Wallet SDK logs consequently reported WebSocket normal closures and a fatal initialization message even though the process had already printed a connectivity result. A socket-ready checkpoint is insufficient public-network compatibility evidence.
+
+Require the WalletFacade itself to reach `isSynced=true` under a bounded run before preparing faucet-dependent DUST work. Use the current official Preview HTTP indexer, its documented `/api/v4/graphql/ws` subscription route, the Preview RPC converted to WebSocket as specified by the wallet guide, Wallet SDK 2.0.1 and the loopback proof server. The accepted read-only run completed in 597.4 seconds, used 1.009 GB peak RSS and zero swaps, and stopped cleanly without the premature-closure errors. It derived keys from the Preview Keychain item in memory, printed only address fingerprints, zeroed seed buffers, and did not sign or submit. Full sync is network compatibility evidence only; it is not funding, DUST, contract, proof-transaction, revocation or Preprod acceptance.
+
+### ADR-031 — Separate DUST intent estimation from signing and submission
+
+The official Preview faucet issued 5,000 tNIGHT in transaction `00341430f8f00006e6f7d0ccc7c1b710b7c85bbc1e974a38c4447c932a54d90d25`. Wallet SDK 2.0.1 independently observed `5000000000` raw NIGHT and one unregistered output. Treat the faucet page as a receipt and the positive SDK balance as funding evidence; neither is a DUST registration or contract receipt.
+
+Use the SDK's observation-only `estimateRegistration` before seeking authorization. Do not call `registerNightUtxosForDustGeneration` during preparation because that method builds and signs the registration transaction through its callback. The read-only estimate identified input `e2f1fb4ec7317792fd1ce848e21e05c00d07b98934c0b8cc5221e0310353d4ef#0`, value `5000000000`, the dedicated wallet and DUST-receiver fingerprints, and a fee of `661713259935196` raw DUST units; projected generated DUST already exceeded the fee. It completed in 717.9 seconds at 423.8 MB peak RSS with zero swaps. Require an exact approval before invoking the signing callback, then a separate approval before submitting the resulting immutable signed transaction. A fee estimate is time-dependent and not the final transaction hash or acceptance evidence.
+
 ## Official-source verification register
 
 Checked through web tools during Phase 0 on 16–17 November 2026. A read source supports the listed capability only; it does not validate our implementation, guarantee availability, or pin a compatible dependency set. These links were read, not merely guessed. No external APIs were invoked with credentials and no dependencies were installed.

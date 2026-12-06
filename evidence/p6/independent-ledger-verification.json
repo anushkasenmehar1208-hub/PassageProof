@@ -1,0 +1,61 @@
+{
+  "recordedAt": "2026-12-03T09:15:00+05:30",
+  "scope": "LOCAL_OFFLINE_LEDGER_9_ONLY_NOT_PUBLIC_TESTNET",
+  "baselineRevision": "cf5743ff63900e044a4f08243b4c6383e44a03fb",
+  "environment": {
+    "os": "macOS arm64",
+    "node": "24.22.3",
+    "compactCompiler": "0.36.1",
+    "compactRuntime": "0.21.0",
+    "ledgerPackage": "1.0.2",
+    "zkir": "3.2.1",
+    "srsK": 13,
+    "srsSha256": "d3324910969c4cc54143b8045b649e5c3a4bd5fb7b8f85fe1b770f640ce1c803"
+  },
+  "command": "PATH=<pinned-node-24.22.3>:$PATH /usr/bin/time -l npm run test:offline-ledger",
+  "result": "PASS",
+  "elapsedSeconds": 69.4,
+  "maxResidentSetBytes": 467697664,
+  "swaps": 0,
+  "proveMs": {
+    "deploy": 10,
+    "register": 24297,
+    "proveWithinAgreedCap": 22314,
+    "revoke": 20626
+  },
+  "independentVerifier": {
+    "separateProcess": true,
+    "timeoutMs": 15000,
+    "processElapsedMs": 320,
+    "strictVerificationMs": 157,
+    "peakRssBytes": 117784576,
+    "contractProofVerification": true,
+    "balancingDisabled": true,
+    "proofBytes": 5420
+  },
+  "accepted": ["deploy", "register", "proveWithinAgreedCap", "revoke"],
+  "negativeChecks": [
+    "incorrect record/public input rejected",
+    "wrong opening rejected",
+    "wrong amount rejected",
+    "over-cap amount rejected",
+    "single-byte tampered proof rejected by canonical proof decoder",
+    "consumed challenge replay rejected by circuit and ledger",
+    "proof after revocation rejected",
+    "terminal revoked state independently observed"
+  ],
+  "privacyChecks": {
+    "literalOpeningFoundInSerializedTransactions": false,
+    "literalIssuerSecretFoundInSerializedTransactions": false,
+    "privateWitnessesPassedToIndependentVerifier": false,
+    "limitation": "Literal-byte absence is a narrow check, not a comprehensive leakage audit."
+  },
+  "timeoutRootCause": "The prior verifier loop tried thousands of candidate byte mutations and repeatedly invoked transaction wellFormed checks. The 45-second timeout covered that tamper search, not one independent proof verification.",
+  "fix": "Mutate the versioned proof directly and require canonical fail-closed decoding, then verify the untouched proof-bearing transaction once under strict Ledger 9 settings. Keep a 15-second independent-process timeout.",
+  "limitations": [
+    "No wallet inputs or DUST balancing; balancing alone is disabled.",
+    "No public Midnight network transaction, contract address, block, or explorer receipt.",
+    "No Blockfrost credential, wallet seed, signing, broadcast, purchase, or mainnet access.",
+    "Public testnet acceptance and independent chain reread remain required for full Phase 6 acceptance."
+  ]
+}

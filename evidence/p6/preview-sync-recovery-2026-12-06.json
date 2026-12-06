@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-06T12:18:32.211Z",
+  "milestone": "P6 Preview wallet synchronization recovery",
+  "network": "preview",
+  "sdk": "@midnightntwrk/wallet-sdk 2.0.1",
+  "recovery": {
+    "checkpointRestored": true,
+    "checkpointEncrypted": true,
+    "checkpointMaximumAgeDays": 7,
+    "fullSync": true,
+    "elapsedMs": 9835,
+    "cursors": {
+      "shielded": "300389",
+      "unshielded": "142541",
+      "dust": "300519"
+    },
+    "balanceRawNight": "5000000000",
+    "registeredFiveThousandNightOutputCount": 1,
+    "dustBalanceRaw": "10921327430231668571",
+    "dustReceiverFingerprintMatched": true
+  },
+  "endpointChecks": {
+    "rpcNetwork": "Midnight Preview",
+    "graphqlHeight": 423164,
+    "graphqlHttpOk": true,
+    "graphqlWebSocketHandshakeOk": true
+  },
+  "fixes": [
+    "Allow authenticated wallet-bound Preview checkpoint reuse for up to seven days while still requiring fresh full live sync before accepting wallet state.",
+    "Do not overwrite the last good encrypted checkpoint when the WalletFacade state stream errors.",
+    "Resume all three wallet sub-wallets from encrypted snapshots instead of replaying from their seed initializers.",
+    "Verify the post-registration replacement NIGHT output and DUST balance rather than requiring the consumed pre-registration outpoint to remain available.",
+    "Clear only the regenerable npm download cache after the Mac system volume fell below 1 GB free."
+  ],
+  "validation": {
+    "previewWalletSync": true,
+    "checkpointUnitTests": "3/3 passed",
+    "midnightRegressionTests": "34/34 passed",
+    "javascriptSyntaxChecks": true,
+    "gitDiffCheck": true
+  },
+  "transactionActions": {
+    "transactionConstructed": false,
+    "signingInvoked": false,
+    "submitted": false,
+    "broadcast": false
+  },
+  "limitations": [
+    "This verifies local Wallet SDK synchronization and registered balance only.",
+    "It does not constitute contract deployment, public proof acceptance, revocation acceptance or completion of Phase 6."
+  ]
+}

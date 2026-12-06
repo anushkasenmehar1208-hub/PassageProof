@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "network": "preview",
+  "approvedBodyHash": "0b4594787bc0baf408b98bd6011e5b78b08b98552f534334ccbab5c3c772ace5",
+  "unsignedWireHash": "9bf31a1c6d7e102e5dea174943ebc6dc27b92a2d42b88599b2e82c0631995442",
+  "attemptAt": "2026-12-03T12:38:22.881Z",
+  "freshFeeRaw": "661626251360845",
+  "feeCapRaw": "1000000000000000",
+  "signingAttemptUsed": true,
+  "postcondition": "Signed body changed",
+  "acceptedSignedArtifact": false,
+  "broadcast": false,
+  "wallSeconds": 608.99,
+  "diagnostic": {
+    "syntheticKeyOnly": true,
+    "payloadSame": true,
+    "intentHashSame": true,
+    "erasedSerializationSame": false,
+    "erasedBeforeLength": 454,
+    "erasedAfterLength": 457,
+    "offerSignatureValid": true,
+    "registrationSignatureValid": true,
+    "note": "Reproduces a false rejection in the synthetic fixture; failed real attempt was not retained, so its signed bytes cannot be independently verified."
+  },
+  "regression": {"midnightTestsPassed": 22, "midnightTestsFailed": 0, "newSyntheticReviewTestsPassed": 9},
+  "next": "Prepare fresh unsigned artifact separately; never retry consumed approval. Require separate explicit approval for the new exact body. Public acceptance remains incomplete."
+}
